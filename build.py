@@ -438,7 +438,10 @@ def card_languages(p, m, t):
     for i, (name, share, color) in enumerate(langs):
         cx, cy = 40 + (i % 3) * 310, 110 + (i // 3) * 30
         b += f'<g {anim("a", 0.5 + 0.15 * (i // 3))}>'  # one legend row at a time
-        b += f'<circle cx="{cx + 6}" cy="{cy - 5}" r="6" fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>'
+        # the dot pops in and out on the loop (row by row, top to bottom); the
+        # name and percentage beside it only drop in once
+        b += (f'<g {anim("p", 0.5 + 0.15 * (i // 3))}><circle cx="{cx + 6}" cy="{cy - 5}" r="6" '
+              f'fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/></g>')
         b += text(cx + 22, cy, name, 15, t["text"], 600)
         b += text(cx + 150, cy, f"{share * 100:.1f}%", 14, t["muted"], font=MONO) + "</g>"
     return svg(W, h, t, b, "Technical toolkit", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
