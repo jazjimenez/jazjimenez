@@ -251,7 +251,11 @@ ANIM_CSS = (
     "@keyframes rise{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}"
     + _loop_keyframes("pop", "transform:scale(0)", "transform:scale(1)", "cubic-bezier(.3,1.5,.5,1)")
     + _loop_keyframes("grow", "transform:scaleY(0)", "transform:scaleY(1)", "cubic-bezier(.6,0,.2,1)")
+    + _loop_keyframes("drop", "opacity:0;transform:translateY(-10px)", "opacity:1;transform:none",
+                      "cubic-bezier(.2,.7,.2,1)")
     + ".a{animation:rise .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}"
+    # class l: decorative lettering (the header's name rows) drops in on the loop
+    + f".l{{animation:drop {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
     ".p>*{transform-box:fill-box;transform-origin:center;"
     f"animation:pop {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
     ".g{transform-box:fill-box;transform-origin:center top;"
@@ -262,7 +266,7 @@ ANIM_CSS = (
 
 
 def anim(cls: str, delay: float) -> str:
-    """Attributes that animate an element or group: cls is a, p or g (see ANIM_CSS)."""
+    """Attributes that animate an element or group: cls is a, l, p or g (see ANIM_CSS)."""
     return f'class="{cls}" style="--d:{delay:.2f}s"'
 
 
@@ -354,8 +358,8 @@ def avatar_svg(size: int = 1000, step: float = 13) -> str | None:
 # The photo as it is (no halftone), cut out by tools/portrait_cutout.swift into
 # data/portrait.jpg + data/portrait-mask.png. Layers, back to front: the first
 # name in outlined letters, the photo, then sparkles. Animation follows the same
-# order: name rows drop in (once, they're text), the photo drops in (once), then
-# the sparkles pop in and keep twinkling on the loop.
+# order: name rows drop in, the photo drops in (once), then the sparkles pop in.
+# The name rows are decoration, not reading text, so they loop like the sparkles.
 PANEL_W = 360                       # width of the white panel on the right of the header
 PHOTO = DATA / "portrait.jpg"
 PHOTO_MASK = DATA / "portrait-mask.png"
@@ -381,7 +385,7 @@ def portrait_panel(p: dict, h: int) -> str:
     row_h = size * 0.78
     for i in range(int(h / row_h) + 2):
         y = row_h * (i + 1) - size * 0.08
-        out += (f'<g {anim("a", 0.1 + 0.15 * i)}><text x="{x0 + PANEL_W / 2:.1f}" y="{y:.1f}" '
+        out += (f'<g {anim("l", 0.1 + 0.15 * i)}><text x="{x0 + PANEL_W / 2:.1f}" y="{y:.1f}" '
                 f'text-anchor="middle" font-family="{MONO}" font-size="{size:.1f}" font-weight="800" '
                 f'fill="none" stroke="{INK}" stroke-width="2.5" textLength="{PANEL_W - 6}" '
                 f'lengthAdjust="spacingAndGlyphs">{escape(first)}</text></g>')
