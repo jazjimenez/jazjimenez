@@ -569,6 +569,16 @@ def card_work(w: dict, t: dict, h: int, offset: float = 0.0) -> str:
     return svg(CW, h, t, b, alt, dots)
 
 
+def footer_svg(fetched: str, t: dict) -> str:
+    """The footer line as an image, so it can drop in like the rest of the text.
+    No card background: it should look like plain small text under the README."""
+    h = 44
+    line = f"Cards are drawn by build.py from live GitHub data, refreshed daily. Last refresh: {fetched}."
+    body = f'<g {anim("a", 0.1)}>' + text(2, 26, line, 13, t["muted"], font=SANS) + "</g>"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}" '
+            f'role="img" aria-label="{escape(line)}"><title>{escape(line)}</title>{ANIM_CSS}{body}</svg>\n')
+
+
 CARDS = {
     "header": card_header, "signal": card_signal, "numbers": card_numbers,
     "languages": card_languages, "activity": card_activity,
@@ -639,7 +649,7 @@ def readme(p: dict, m: dict, fetched: str) -> str:
 <p>{links}</p>
 
 {minesweeper.section()}
-<sub>Cards are drawn by <a href="./build.py">build.py</a> from live GitHub data, refreshed daily. Last refresh: {fetched}.</sub>
+<a href="./build.py">{picture("footer", f"Cards are drawn by build.py from live GitHub data, refreshed daily. Last refresh: {fetched}.")}</a>
 """
 
 
@@ -667,6 +677,8 @@ def main() -> None:
         for j, w in enumerate(pair):
             for theme, t in THEMES.items():
                 (ASSETS / f"work-{slug(w['name'])}-{theme}.svg").write_text(card_work(w, t, h, 0.12 * j))
+    for theme, t in THEMES.items():
+        (ASSETS / f"footer-{theme}.svg").write_text(footer_svg(gh["fetched"], t))
     (ROOT / "README.md").write_text(readme(profile, m, gh["fetched"]))
     av = avatar_svg()
     if av:
