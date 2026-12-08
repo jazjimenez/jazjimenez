@@ -167,23 +167,39 @@ def fill(s: str, m: dict) -> str:
 
 
 def halftone(w: int, h: int, t: dict, density, step: float = 12, opacity: float = 1,
-             color: str | None = None, clip: str = "ht") -> str:
+             color: str | None = None, clip: str = "ht",
+             wave: tuple | None = None) -> str:
     """Dots on a 45-degree lattice, like a print screen.
 
     density(u, v) -> 0..1, with u, v in 0..1 across the card. Bigger value, bigger dot.
     """
-    out, row, y = [], 0, 0.0
+    """
+    wave = (start, spread, bands[, x_from]): dots pop in as a wave from left to right,
+    in `bands` vertical strips between x_from and the right edge, starting at
+    `start` s and taking `spread` s.
+    """
+    bands = wave[2] if wave else 1
+    x_from = wave[3] if wave and len(wave) > 3 else 0
+    out: list[list[str]] = [[] for _ in range(bands)]
+    row, y = 0, 0.0
     while y <= h + step:
         x = (step / 2) * (row % 2)
         while x <= w + step:
             r = max(0.0, min(1.0, density(x / w, y / h))) * step * 0.62
             if r >= 0.6:
-                out.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}"/>')
+                band = min(bands - 1, max(0, int((x - x_from) / (w - x_from) * bands)))
+                out[band].append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}"/>')
             x += step
         y += step / 2
         row += 1
+    if wave:
+        start, spread = wave[0], wave[1]
+        inner = "".join(f'<g {anim("p", start + spread * i / bands)}>{"".join(c)}</g>'
+                        for i, c in enumerate(out) if c)
+    else:
+        inner = "".join(out[0])
     return (f'<clipPath id="{clip}"><rect x="1" y="1" width="{w-2}" height="{h-2}" rx="13"/></clipPath>'
-            f'<g clip-path="url(#{clip})" fill="{color or t["dot"]}" opacity="{opacity}">{"".join(out)}</g>')
+            f'<g clip-path="url(#{clip})" fill="{color or t["dot"]}" opacity="{opacity}">{inner}</g>')
 
 
 def smooth(a: float, b: float, x: float) -> float:
@@ -197,11 +213,34 @@ def corner(u: float, v: float) -> float:
     return 0.9 * (1 - smooth(0.0, 0.38, d))
 
 
+# One-shot entrance animations, plain CSS so they play inside GitHub's <img> tags.
+# Elements are fully visible if animation is unsupported, and nothing moves for
+# people who ask their OS for reduced motion.
+ANIM_CSS = (
+    "<style>"
+    "@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}"
+    "@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}"
+    "@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}"
+    ".a{animation:rise .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}"
+    ".p>*{transform-box:fill-box;transform-origin:center;"
+    "animation:pop .55s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}"
+    ".g{transform-box:fill-box;transform-origin:left center;"
+    "animation:grow 1.1s cubic-bezier(.6,0,.2,1) both;animation-delay:var(--d,0s)}"
+    "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+    "</style>"
+)
+
+
+def anim(cls: str, delay: float) -> str:
+    """Attributes that animate an element or group: cls is a, p or g (see ANIM_CSS)."""
+    return f'class="{cls}" style="--d:{delay:.2f}s"'
+
+
 def svg(w: int, h: int, t: dict, body: str, title: str, dots: str = "") -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
         f'viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}">'
-        f"<title>{escape(title)}</title>"
+        f"<title>{escape(title)}</title>{ANIM_CSS}"
         f'<rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="14" fill="{t["bg"]}"/>'
         f'{dots}<rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="14" fill="none" '
         f'stroke="{t["border"]}"/>{body}</svg>\n'
@@ -281,10 +320,11 @@ def avatar_svg(size: int = 1000, step: float = 13) -> str | None:
 
 def card_header(p, m, t):
     h, dy = 300, 25
-    b = kicker(40, 52 + dy, f"Recruiter brief · @{p['login']} · {p['location']}", t)
-    b += text(40, 112 + dy, p["name"], 52, t["text"], 700, extra='letter-spacing="-1"')
-    b += text(40, 148 + dy, p["role"], 22, t["accent"], 600)
-    b += text(40, 182 + dy, p["tagline"], 18, t["muted"])
+    b = f'<g {anim("a", 0.05)}>' + kicker(40, 52 + dy, f"Recruiter brief · @{p['login']} · {p['location']}", t) + "</g>"
+    b += f'<g {anim("a", 0.15)}>' + text(40, 112 + dy, p["name"], 52, t["text"], 700, extra='letter-spacing="-1"') + "</g>"
+    b += f'<g {anim("a", 0.3)}>' + text(40, 148 + dy, p["role"], 22, t["accent"], 600) + "</g>"
+    b += f'<g {anim("a", 0.45)}>' + text(40, 182 + dy, p["tagline"], 18, t["muted"]) + "</g>"
+    b += f'<g {anim("a", 0.6)}>'
     pill = f"{p['status']}"
     pw = int(len(pill) * 7.4) + 44
     b += f'<rect x="40" y="{200 + dy}" width="{pw}" height="30" rx="15" fill="{t["panel"]}" stroke="{t["border"]}"/>'
@@ -292,7 +332,7 @@ def card_header(p, m, t):
         f'<circle cx="58" cy="{215 + dy}" r="5" fill="{t["accent"]}">'
         '<animate attributeName="opacity" values="1;.25;1" dur="2.4s" repeatCount="indefinite"/></circle>'
     )
-    b += text(72, 220 + dy, pill, 13, t["text"], 500)
+    b += text(72, 220 + dy, pill, 13, t["text"], 500) + "</g>"
 
     if PORTRAIT is None:  # no avatar data: plain halftone gradient
         def density(u, v):
@@ -313,7 +353,7 @@ def card_header(p, m, t):
         # blue card, so the photo still reads as blue ink on white.
         return (1 - ink) * fade if dark else ink * fade
 
-    dots = halftone(W, h, t, density, step=6)
+    dots = halftone(W, h, t, density, step=6, wave=(0.1, 1.1, 24, x0))
     return svg(W, h, t, b, f"{p['name']}, {p['role']}", dots)
 
 
@@ -323,14 +363,15 @@ def card_signal(p, m, t):
     b = ""
     for i, s in enumerate(p["signal"]):
         x = 40 + i * (col + 16)
+        b += f'<g {anim("a", 0.1 + 0.15 * i)}>'
         b += f'<rect x="{x}" y="24" width="{col}" height="102" rx="10" fill="{t["panel"]}" stroke="{t["border"]}"/>'
         b += f'<rect x="{x}" y="24" width="4" height="102" rx="2" fill="{t["accent"]}"/>'
         b += kicker(x + 22, 54, s["label"], t)
         val = fill(s["value"], m)
         size = min(19, int((col - 40) / (len(val) * 0.56)))  # shrink long values to fit
         b += text(x + 22, 84, val, size, t["text"], 700)
-        b += text(x + 22, 108, fill(s["sub"], m), 13, t["muted"])
-    return svg(W, h, t, b, "What teams can evaluate quickly", halftone(W, h, t, corner, opacity=0.22))
+        b += text(x + 22, 108, fill(s["sub"], m), 13, t["muted"]) + "</g>"
+    return svg(W, h, t, b, "What teams can evaluate quickly", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8, W * 0.65)))
 
 
 def card_numbers(p, m, t):
@@ -339,11 +380,12 @@ def card_numbers(p, m, t):
     b = ""
     for i, s in enumerate(p["numbers"]):
         cx = 40 + col * i + col / 2
+        b += f'<g {anim("a", 0.1 + 0.15 * i)}>'
         b += text(cx, 70, fill(s["value"], m), 40, t["text"], 700, anchor="middle")
-        b += text(cx, 98, s["label"], 13, t["muted"], anchor="middle")
+        b += text(cx, 98, s["label"], 13, t["muted"], anchor="middle") + "</g>"
         if i:
             b += f'<line x1="{40 + col * i}" y1="34" x2="{40 + col * i}" y2="98" stroke="{t["border"]}"/>'
-    return svg(W, h, t, b, "Proof at a glance", halftone(W, h, t, corner, opacity=0.22))
+    return svg(W, h, t, b, "Proof at a glance", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8, W * 0.65)))
 
 
 def card_languages(p, m, t):
@@ -352,18 +394,19 @@ def card_languages(p, m, t):
     h = 112 + rows * 30
     b = kicker(40, 46, "Languages across every public repo I've shipped to", t)
     x, bw = 40, W - 80
-    b += f'<clipPath id="c"><rect x="40" y="62" width="{bw}" height="12" rx="6"/></clipPath><g clip-path="url(#c)">'
+    b += f'<clipPath id="c"><rect x="40" y="62" width="{bw}" height="12" rx="6"/></clipPath><g clip-path="url(#c)"><g {anim("g", 0.15)}>'
     for i, (name, share, color) in enumerate(langs):
         w = share * bw if i < len(langs) - 1 else 40 + bw - x
         b += f'<rect x="{x:.1f}" y="62" width="{w:.1f}" height="12" fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>'
         x += w
-    b += "</g>"
+    b += "</g></g>"
     for i, (name, share, color) in enumerate(langs):
         cx, cy = 40 + (i % 3) * 310, 110 + (i // 3) * 30
+        b += f'<g {anim("a", 0.5 + 0.08 * i)}>'
         b += f'<circle cx="{cx + 6}" cy="{cy - 5}" r="6" fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>'
         b += text(cx + 22, cy, name, 15, t["text"], 600)
-        b += text(cx + 150, cy, f"{share * 100:.1f}%", 14, t["muted"], font=MONO)
-    return svg(W, h, t, b, "Technical toolkit", halftone(W, h, t, corner, opacity=0.22))
+        b += text(cx + 150, cy, f"{share * 100:.1f}%", 14, t["muted"], font=MONO) + "</g>"
+    return svg(W, h, t, b, "Technical toolkit", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8, W * 0.65)))
 
 
 def card_activity(p, m, t):
@@ -377,22 +420,26 @@ def card_activity(p, m, t):
               f"{m['contributions']} contributions · {m['active_days']} active days · "
               f"longest streak {m['longest_streak']}d", 13, t["muted"], font=MONO, anchor="end")
     last_month = None
+    weeks: dict[int, list[str]] = {}
     for i, d in enumerate(days):
         k = i + lead
         wk, wd = divmod(k, 7)
         c = d["contributionCount"]
         lvl = 0 if not c else min(4, 1 + int(3 * c / top + 0.5))
         x, y = x0 + wk * (cell + gap), y0 + wd * (cell + gap)
-        b += (f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="3" fill="{t["cells"][lvl]}">'
-              f"<title>{d['date']}: {c}</title></rect>")
+        weeks.setdefault(wk, []).append(
+            f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="3" fill="{t["cells"][lvl]}">'
+            f"<title>{d['date']}: {c}</title></rect>")
         date = dt.date.fromisoformat(d["date"])
         if wd == 0 and date.month != last_month and date.day <= 7:
             b += text(x, y0 - 10, date.strftime("%b"), 11, t["muted"], font=MONO)
             last_month = date.month
+    for wk, cells in weeks.items():
+        b += f'<g {anim("p", 0.1 + wk * 0.022)}>{"".join(cells)}</g>'
     for wd, lab in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
         b += text(x0 - 10, y0 + wd * (cell + gap) + 11, lab, 11, t["muted"], font=MONO, anchor="end")
     h = y0 + 7 * (cell + gap) + 24
-    return svg(W, h, t, b, "Contribution calendar", halftone(W, h, t, corner, opacity=0.22))
+    return svg(W, h, t, b, "Contribution calendar", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8, W * 0.65)))
 
 
 CARDS = {
