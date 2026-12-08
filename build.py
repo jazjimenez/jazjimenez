@@ -436,22 +436,22 @@ def card_activity(p, m, t):
               f"{m['contributions']} contributions · {m['active_days']} active days · "
               f"longest streak {m['longest_streak']}d", 13, t["muted"], font=MONO, anchor="end")
     last_month = None
-    weeks: dict[int, list[str]] = {}
+    rows: dict[int, list[str]] = {}  # weekday -> squares, so the wave runs top to bottom
     for i, d in enumerate(days):
         k = i + lead
         wk, wd = divmod(k, 7)
         c = d["contributionCount"]
         lvl = 0 if not c else min(4, 1 + int(3 * c / top + 0.5))
         x, y = x0 + wk * (cell + gap), y0 + wd * (cell + gap)
-        weeks.setdefault(wk, []).append(
+        rows.setdefault(wd, []).append(
             f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="3" fill="{t["cells"][lvl]}">'
             f"<title>{d['date']}: {c}</title></rect>")
         date = dt.date.fromisoformat(d["date"])
         if wd == 0 and date.month != last_month and date.day <= 7:
             b += text(x, y0 - 10, date.strftime("%b"), 11, t["muted"], font=MONO)
             last_month = date.month
-    for wk, cells in weeks.items():
-        b += f'<g {anim("p", 0.1 + wk * 0.022)}>{"".join(cells)}</g>'
+    for wd, cells in sorted(rows.items()):
+        b += f'<g {anim("p", 0.1 + wd * 0.16)}>{"".join(cells)}</g>'
     for wd, lab in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
         b += text(x0 - 10, y0 + wd * (cell + gap) + 11, lab, 11, t["muted"], font=MONO, anchor="end")
     h = y0 + 7 * (cell + gap) + 24
