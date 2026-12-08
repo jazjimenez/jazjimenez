@@ -21,86 +21,20 @@
 
 ### Selected work
 
-<table>
-<tr>
-<td width="50%" valign="top">
+<p>
+<a href="https://github.com/Mango-Cats/tagabaybay"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-tagabaybay-dark.svg"><img alt="TagaBaybay (Research · IEEE TENCON 2026): Rule-based system that rewrites English loanwords into standard Filipino spelling. 3.34% character error rate on a new 2,319-word gold standard, beating regex, ablation and LLM baselines. My part: Built the morphology module and morphology-aware phoneme-to-grapheme alignment. Stack: Rust · Python · spaCy · NLTK" src="./assets/work-tagabaybay-light.svg" width="49%"></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-corpus-switch-dark.svg"><img alt="Corpus-Switch (Undergraduate thesis · AILRIC 2026 SRW): MLLM-assisted pipeline for building a Filipino-English code-switched audio-visual speech dataset for speech recognition. My part: Co-author of the thesis and the SRW proposal. Stack: Python · Multimodal LLMs · Forced alignment" src="./assets/work-corpus-switch-light.svg" width="49%"></picture>
+</p>
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-archers-network-website-dark.svg"><img alt="Archers Network Website (Senior Full-Stack Developer · DLSU's online TV network): The organization's website, CMS and backend, deployed on AWS. My part: Designed the backend and database, built the CMS, set up the team's Scrum workflow, onboard interns. Stack: JavaScript · Python · AWS" src="./assets/work-archers-network-website-light.svg" width="49%"></picture>
+<a href="https://github.com/DB-Poultry/DB-Poultry"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-db-poultry-farm-dark.svg"><img alt="DB Poultry Farm (Client project · team of 9): Desktop app replacing a poultry farm's paper logbooks for supplies, mortality and expenses. My part: Requirements (SRS), PostgreSQL schema, JUnit 5 tests and GitHub Actions CI. Stack: Java · Kotlin · JavaFX · PostgreSQL" src="./assets/work-db-poultry-farm-light.svg" width="49%"></picture></a>
+</p>
+<p>
+<a href="https://github.com/jazjimenez/hakbang-demo"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-hakbang-dark.svg"><img alt="Hakbang (Startup venture · Co-founder &amp; CMO): Train-to-hire platform concept matching fresh graduates with employers who train, then hire them. My part: Built the clickable prototype (job seeker, employer, admin flows) in Filipino and English. Stack: React · TypeScript · Tailwind · Playwright" src="./assets/work-hakbang-light.svg" width="49%"></picture></a>
+<a href="https://github.com/jazjimenez/Minecraft-Server-Discord-Bot"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-minecraft-server-discord-bot-dark.svg"><img alt="Minecraft Server Discord Bot (Side project): Discord bot that starts and stops Minecraft servers hosted on AWS. My part: Solo build. Stack: Python · AWS" src="./assets/work-minecraft-server-discord-bot-light.svg" width="49%"></picture></a>
+</p>
 
-#### <a href="https://github.com/Mango-Cats/tagabaybay"><b>TagaBaybay</b></a>
-<sub>Research · IEEE TENCON 2026</sub>
-
-Rule-based system that rewrites English loanwords into standard Filipino spelling. 3.34% character error rate on a new 2,319-word gold standard, beating regex, ablation and LLM baselines.
-
-**My part:** Built the morphology module and morphology-aware phoneme-to-grapheme alignment.
-
-<sub><code>Rust · Python · spaCy · NLTK</code></sub>
-
-</td>
-<td width="50%" valign="top">
-
-#### <b>Corpus-Switch</b>
-<sub>Undergraduate thesis · AILRIC 2026 SRW</sub>
-
-MLLM-assisted pipeline for building a Filipino-English code-switched audio-visual speech dataset for speech recognition.
-
-**My part:** Co-author of the thesis and the SRW proposal.
-
-<sub><code>Python · Multimodal LLMs · Forced alignment</code></sub>
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-#### <b>Archers Network Website</b>
-<sub>Senior Full-Stack Developer · DLSU's online TV network</sub>
-
-The organization's website, CMS and backend, deployed on AWS.
-
-**My part:** Designed the backend and database, built the CMS, set up the team's Scrum workflow, onboard interns.
-
-<sub><code>JavaScript · Python · AWS</code></sub>
-
-</td>
-<td width="50%" valign="top">
-
-#### <a href="https://github.com/DB-Poultry/DB-Poultry"><b>DB Poultry Farm</b></a>
-<sub>Client project · team of 9</sub>
-
-Desktop app replacing a poultry farm's paper logbooks for supplies, mortality and expenses.
-
-**My part:** Requirements (SRS), PostgreSQL schema, JUnit 5 tests and GitHub Actions CI.
-
-<sub><code>Java · Kotlin · JavaFX · PostgreSQL</code></sub>
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-#### <a href="https://github.com/jazjimenez/hakbang-demo"><b>Hakbang</b></a>
-<sub>Startup venture · Co-founder &amp; CMO</sub>
-
-Train-to-hire platform concept matching fresh graduates with employers who train, then hire them.
-
-**My part:** Built the clickable prototype (job seeker, employer, admin flows) in Filipino and English.
-
-<sub><code>React · TypeScript · Tailwind · Playwright</code> · <a href="https://jazjimenez.github.io/hakbang-demo">Live demo →</a></sub>
-
-</td>
-<td width="50%" valign="top">
-
-#### <a href="https://github.com/jazjimenez/Minecraft-Server-Discord-Bot"><b>Minecraft Server Discord Bot</b></a>
-<sub>Side project</sub>
-
-Discord bot that starts and stops Minecraft servers hosted on AWS.
-
-**My part:** Solo build.
-
-<sub><code>Python · AWS</code></sub>
-
-</td>
-</tr>
-</table>
+<sub>Cards with ↗ open the repository. <a href="https://jazjimenez.github.io/hakbang-demo">Hakbang live demo ↗</a></sub>
 
 ### Technical toolkit
 

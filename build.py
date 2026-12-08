@@ -470,6 +470,86 @@ def card_activity(p, m, t):
     return svg(W, h, t, b, "Contribution calendar", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
 
 
+# ── Selected work cards ──────────────────────────────────────
+# Drawn as images (not an HTML table) so they can animate like the other cards.
+CW = 490  # card width; two cards sit side by side in the README
+
+
+def wrap(s: str, width: float, char_w: float) -> list[str]:
+    """Greedy word wrap using an average character width estimate."""
+    lines, cur = [], ""
+    for word in s.split():
+        trial = f"{cur} {word}".strip()
+        if len(trial) * char_w <= width or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = word
+    return lines + ([cur] if cur else [])
+
+
+def slug(name: str) -> str:
+    return "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-").replace("--", "-")
+
+
+def work_layout(w: dict) -> dict:
+    inner = CW - 56
+    return {
+        "kind": wrap(w["kind"].upper(), inner, 11 * 0.6 + 1.2),
+        "what": wrap(w["what"], inner, 14.5 * 0.53),
+        "mine": wrap("My part: " + w["mine"], inner, 14.5 * 0.53),
+        "stack": wrap(w["stack"], inner, 12 * 0.6),
+    }
+
+
+def work_height(w: dict) -> int:
+    L = work_layout(w)
+    return int(40 + 16 * (len(L["kind"]) - 1) + 38 + 21 * len(L["what"]) + 12
+               + 21 * len(L["mine"]) + 14 + 18 * len(L["stack"]) + 18)
+
+
+def card_work(w: dict, t: dict, h: int, offset: float = 0.0) -> str:
+    """One project card. Lines drop in from the top; offset delays the whole card."""
+    L = work_layout(w)
+    x, d = 28, offset + 0.05
+    b, y = "", 40
+
+    def line(y, s, size, color, weight=400, font=SANS, extra=""):
+        nonlocal d
+        out = f'<g {anim("a", d)}>' + text(x, y, s, size, color, weight, font, extra=extra) + "</g>"
+        d += 0.07
+        return out
+
+    for i, k in enumerate(L["kind"]):
+        b += line(y + 16 * i, k, 11, t["muted"], 600, MONO, 'letter-spacing="1.2"')
+    y += 16 * (len(L["kind"]) - 1) + 34
+    title = w["name"] + ("  ↗" if w.get("repo") else "")
+    b += line(y, title, 22, t["text"], 700, extra='letter-spacing="-0.3"')
+    y += 4
+    for s in L["what"]:
+        y += 21
+        b += line(y, s, 14.5, t["text"])
+    y += 12
+    for i, s in enumerate(L["mine"]):
+        y += 21
+        if i == 0:  # bold accent label at the start of the first line
+            rest = s[len("My part:"):]
+            out = (f'<g {anim("a", d)}><text x="{x}" y="{y}" font-family="{SANS}" font-size="14.5" '
+                   f'fill="{t["muted"]}"><tspan font-weight="700" fill="{t["accent"]}">My part:</tspan>'
+                   f"{escape(rest)}</text></g>")
+            d += 0.07
+            b += out
+        else:
+            b += line(y, s, 14.5, t["muted"])
+    y += 14
+    for s in L["stack"]:
+        y += 18
+        b += line(y, s, 12, t["accent"], 600, MONO)
+    dots = halftone(CW, h, t, corner, opacity=0.22, wave=(offset + 0.6, 0.6, 8), wave_axis="y")
+    alt = f"{w['name']}, {w['kind']}"
+    return svg(CW, h, t, b, alt, dots)
+
+
 CARDS = {
     "header": card_header, "signal": card_signal, "numbers": card_numbers,
     "languages": card_languages, "activity": card_activity,
@@ -487,25 +567,21 @@ def picture(name: str, alt: str) -> str:
     )
 
 
-def work_cell(w: dict) -> str:
-    link = f"https://github.com/{w['repo']}" if w.get("repo") else None
-    title = f'<a href="{link}"><b>{escape(w["name"])}</b></a>' if link else f"<b>{escape(w['name'])}</b>"
-    extra = f' · <a href="{w["demo"]}">Live demo →</a>' if w.get("demo") else ""
-    return (
-        f'<td width="50%" valign="top">\n\n'
-        f"#### {title}\n<sub>{escape(w['kind'])}</sub>\n\n"
-        f"{escape(w['what'])}\n\n"
-        f"**My part:** {escape(w['mine'])}\n\n"
-        f"<sub><code>{escape(w['stack'])}</code>{extra}</sub>\n\n</td>"
-    )
+def work_picture(w: dict) -> str:
+    name = f"work-{slug(w['name'])}"
+    alt = escape(f"{w['name']} ({w['kind']}): {w['what']} My part: {w['mine']} Stack: {w['stack']}")
+    pic = (f'<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/{name}-dark.svg">'
+           f'<img alt="{alt}" src="./assets/{name}-light.svg" width="49%"></picture>')
+    return f'<a href="https://github.com/{w["repo"]}">{pic}</a>' if w.get("repo") else pic
 
 
 def readme(p: dict, m: dict, fetched: str) -> str:
     links = " · ".join(f'<a href="{u}">{escape(k)}</a>' for k, u in p["links"].items())
     rows = []
     for i in range(0, len(p["work"]), 2):
-        cells = [work_cell(w) for w in p["work"][i:i + 2]]
-        rows.append("<tr>\n" + "\n".join(cells) + "\n</tr>")
+        rows.append("<p>\n" + "\n".join(work_picture(w) for w in p["work"][i:i + 2]) + "\n</p>")
+    demos = " · ".join(f'<a href="{w["demo"]}">{escape(w["name"])} live demo ↗</a>'
+                       for w in p["work"] if w.get("demo"))
     beyond = "\n".join(f"- {b}" for b in p["beyond_code"])
     return f"""<!-- Generated by build.py from profile.json. Edit those, not this file. -->
 
@@ -521,9 +597,9 @@ def readme(p: dict, m: dict, fetched: str) -> str:
 
 ### Selected work
 
-<table>
 {chr(10).join(rows)}
-</table>
+
+<sub>Cards with ↗ open the repository.{" " + demos if demos else ""}</sub>
 
 ### Technical toolkit
 
@@ -562,6 +638,15 @@ def main() -> None:
     for name, fn in CARDS.items():
         for theme, t in THEMES.items():
             (ASSETS / f"{name}-{theme}.svg").write_text(fn(profile, m, t))
+    for old in ASSETS.glob("work-*.svg"):
+        old.unlink()  # drop cards for projects removed from profile.json
+    work = profile["work"]
+    for i in range(0, len(work), 2):
+        pair = work[i:i + 2]
+        h = max(work_height(w) for w in pair)
+        for j, w in enumerate(pair):
+            for theme, t in THEMES.items():
+                (ASSETS / f"work-{slug(w['name'])}-{theme}.svg").write_text(card_work(w, t, h, 0.12 * j))
     (ROOT / "README.md").write_text(readme(profile, m, gh["fetched"]))
     av = avatar_svg()
     if av:
