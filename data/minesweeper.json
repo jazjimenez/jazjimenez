@@ -1,17 +1,17 @@
 {
  "boom": null,
  "cols": 9,
- "flags": [
-  [
-   0,
-   4
-  ]
- ],
+ "flags": [],
  "games": {
   "lost": 0,
   "won": 0
  },
  "log": [
+  {
+   "move": "E1",
+   "player": "jazjimenez",
+   "result": "removed a flag"
+  },
   {
    "move": "E1",
    "player": "jazjimenez",
@@ -66,7 +66,7 @@
   ]
  ],
  "mines": 10,
- "moves": 2,
+ "moves": 3,
  "players": [
   "jazjimenez"
  ],
