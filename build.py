@@ -478,7 +478,9 @@ def card_activity(p, m, t):
     for wd, cells in sorted(rows.items()):
         b += f'<g {anim("p", 0.1 + wd * 0.16)}>{"".join(cells)}</g>'
     for wd, lab in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
-        b += text(x0 - 10, y0 + wd * (cell + gap) + 11, lab, 11, t["muted"], font=MONO, anchor="end")
+        # text, so it drops in once, at the same moment as its row of squares
+        b += (f'<g {anim("a", 0.1 + wd * 0.16)}>'
+              + text(x0 - 10, y0 + wd * (cell + gap) + 11, lab, 11, t["muted"], font=MONO, anchor="end") + "</g>")
     h = y0 + 7 * (cell + gap) + 24
     return svg(W, h, t, b, "Contribution calendar", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
 
