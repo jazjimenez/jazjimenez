@@ -168,7 +168,7 @@ def fill(s: str, m: dict) -> str:
 
 def halftone(w: int, h: int, t: dict, density, step: float = 12, opacity: float = 1,
              color: str | None = None, clip: str = "ht",
-             wave: tuple | None = None) -> str:
+             wave: tuple | None = None, wave_axis: str = "x") -> str:
     """Dots on a 45-degree lattice, like a print screen.
 
     density(u, v) -> 0..1, with u, v in 0..1 across the card. Bigger value, bigger dot.
@@ -176,7 +176,8 @@ def halftone(w: int, h: int, t: dict, density, step: float = 12, opacity: float 
     """
     wave = (start, spread, bands[, x_from]): dots pop in as a wave from left to right,
     in `bands` vertical strips between x_from and the right edge, starting at
-    `start` s and taking `spread` s.
+    `start` s and taking `spread` s. wave_axis="y" runs it top to bottom instead
+    (x_from is then ignored).
     """
     bands = wave[2] if wave else 1
     x_from = wave[3] if wave and len(wave) > 3 else 0
@@ -187,7 +188,8 @@ def halftone(w: int, h: int, t: dict, density, step: float = 12, opacity: float 
         while x <= w + step:
             r = max(0.0, min(1.0, density(x / w, y / h))) * step * 0.62
             if r >= 0.6:
-                band = min(bands - 1, max(0, int((x - x_from) / (w - x_from) * bands)))
+                pos = y / h if wave_axis == "y" else (x - x_from) / (w - x_from)
+                band = min(bands - 1, max(0, int(pos * bands)))
                 out[band].append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}"/>')
             x += step
         y += step / 2
@@ -367,7 +369,7 @@ def card_header(p, m, t):
         # blue card, so the photo still reads as blue ink on white.
         return (1 - ink) * fade if dark else ink * fade
 
-    dots = halftone(W, h, t, density, step=6, wave=(0.1, 1.1, 24, x0))
+    dots = halftone(W, h, t, density, step=6, wave=(0.1, 1.1, 24, x0), wave_axis="y")
     return svg(W, h, t, b, f"{p['name']}, {p['role']}", dots)
 
 
