@@ -1622,29 +1622,6 @@
    "nameWithOwner": "jazjimenez/hakbang-demo",
    "stargazerCount": 0
   },
-  "jazjimenez/jazjimenez": {
-   "isPrivate": false,
-   "languages": {
-    "edges": [
-     {
-      "node": {
-       "color": "#3572A5",
-       "name": "Python"
-      },
-      "size": 19080
-     },
-     {
-      "node": {
-       "color": "#F05138",
-       "name": "Swift"
-      },
-      "size": 2637
-     }
-    ]
-   },
-   "nameWithOwner": "jazjimenez/jazjimenez",
-   "stargazerCount": 0
-  },
   "jazjimenez/jazjimenez.github.io": {
    "isPrivate": false,
    "languages": {

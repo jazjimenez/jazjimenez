@@ -121,7 +121,8 @@ def fetch(profile: dict) -> dict:
             r = graphql(REPO_QUERY, {"owner": owner, "name": name}, tok)["repository"]
             if r:
                 repos[full] = r
-    repos = {k: v for k, v in repos.items() if not v["isPrivate"]}
+    profile_repo = f"{profile['login']}/{profile['login']}"  # this README's own repo
+    repos = {k: v for k, v in repos.items() if not v["isPrivate"] and k != profile_repo}
     cal = user["contributionsCollection"]["contributionCalendar"]
     days = [d for w in cal["weeks"] for d in w["contributionDays"]]
     return {
