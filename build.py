@@ -227,7 +227,8 @@ def corner(u: float, v: float) -> float:
 # Text (class a) drops in once, row by row from the top, then stays still so it
 # is easy to read.
 # Graphics (class p: halftone dots and calendar squares; class g: language bar
-# sections and the signal and work cards' accent bars, which grow downward)
+# sections and the accent bars on the signal, numbers and work cards, which grow
+# downward)
 # loop every LOOP seconds: build in, hold, fade out, short pause, repeat.
 # Per-element delays only shift the phase, so the stagger and the dot wave play
 # in and out every cycle. Everything is fully visible if animation is
@@ -411,8 +412,12 @@ def card_numbers(p, m, t):
         cx = 40 + col * i + col / 2
         b += f'<g {anim("a", 0.1)}>' + text(cx, 70, fill(s["value"], m), 40, t["text"], 700, anchor="middle") + "</g>"
         b += f'<g {anim("a", 0.3)}>' + text(cx, 98, s["label"], 13, t["muted"], anchor="middle") + "</g>"
-        if i:
-            b += f'<line x1="{40 + col * i}" y1="34" x2="{40 + col * i}" y2="98" stroke="{t["border"]}"/>'
+        # an accent bar beside each number loops top to bottom, like the signal and
+        # work cards; the numbers themselves only drop in once
+        # same x as the signal boxes' bars above, so the two rows of bars line up
+        bx = 40 + i * ((W - 80 - (n - 1) * 16) / n + 16)
+        b += (f'<rect {anim("g", 0.1 + 0.12 * i)} x="{bx:.0f}" y="34" width="4" height="64" rx="2" '
+              f'fill="{t["accent"]}"/>')
     return svg(W, h, t, b, "Proof at a glance", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
 
 
