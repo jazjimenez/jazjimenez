@@ -411,12 +411,14 @@ def card_languages(p, m, t):
     h = 112 + rows * 30
     b = kicker(40, 46, "Languages across every public repo I've shipped to", t)
     x, bw = 40, W - 80
-    b += f'<clipPath id="c"><rect x="40" y="62" width="{bw}" height="12" rx="6"/></clipPath><g clip-path="url(#c)"><g {anim("g", 0.15)}>'
+    b += f'<clipPath id="c"><rect x="40" y="62" width="{bw}" height="12" rx="6"/></clipPath><g clip-path="url(#c)">'
     for i, (name, share, color) in enumerate(langs):
         w = share * bw if i < len(langs) - 1 else 40 + bw - x
-        b += f'<rect x="{x:.1f}" y="62" width="{w:.1f}" height="12" fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>'
+        # each section drops in after the one to its left
+        b += (f'<rect {anim("g", 0.15 + 0.12 * i)} x="{x:.1f}" y="62" width="{w:.1f}" height="12" '
+              f'fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>')
         x += w
-    b += "</g></g>"
+    b += "</g>"
     for i, (name, share, color) in enumerate(langs):
         cx, cy = 40 + (i % 3) * 310, 110 + (i // 3) * 30
         b += f'<g {anim("a", 0.5 + 0.08 * i)}>'
