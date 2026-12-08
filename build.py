@@ -213,28 +213,29 @@ def corner(u: float, v: float) -> float:
     return 0.9 * (1 - smooth(0.0, 0.38, d))
 
 
-# Looping animations, plain CSS so they play inside GitHub's <img> tags.
-# Every element runs the same LOOP-second cycle: build in, hold, fade out, pause,
-# repeat. Per-element delays only shift the phase, so the stagger (and the dot
-# wave) plays in and out every cycle. Elements are fully visible if animation is
+# Animations, plain CSS so they play inside GitHub's <img> tags.
+# Text (class a) rises in once and then stays still, so it is easy to read.
+# Graphics (class p: halftone dots and calendar squares; class g: language bar)
+# loop every LOOP seconds: build in, hold, fade out, short pause, repeat.
+# Per-element delays only shift the phase, so the stagger and the dot wave play
+# in and out every cycle. Everything is fully visible if animation is
 # unsupported, and nothing moves for people who ask their OS for reduced motion.
-LOOP = 10  # seconds per cycle
+LOOP = 6  # seconds per cycle for the looping graphics
 
 
-def _keyframes(name: str, hidden: str, shown: str, ease_in: str) -> str:
-    # 0-8%: build in, 8-82%: hold, 82-90%: fade out, 90-100%: stay hidden
+def _loop_keyframes(name: str, hidden: str, shown: str, ease_in: str) -> str:
+    # 0-12%: build in, 12-82%: hold, 82-92%: fade out, 92-100%: stay hidden
     return (f"@keyframes {name}{{0%{{{hidden};animation-timing-function:{ease_in}}}"
-            f"8%,82%{{{shown};animation-timing-function:cubic-bezier(.5,0,.75,0)}}"
-            f"90%,100%{{{hidden}}}}}")
+            f"12%,82%{{{shown};animation-timing-function:cubic-bezier(.5,0,.75,0)}}"
+            f"92%,100%{{{hidden}}}}}")
 
 
 ANIM_CSS = (
     "<style>"
-    + _keyframes("rise", "opacity:0;transform:translateY(10px)", "opacity:1;transform:none",
-                 "cubic-bezier(.2,.7,.2,1)")
-    + _keyframes("pop", "transform:scale(0)", "transform:scale(1)", "cubic-bezier(.3,1.5,.5,1)")
-    + _keyframes("grow", "transform:scaleX(0)", "transform:scaleX(1)", "cubic-bezier(.6,0,.2,1)")
-    + f".a{{animation:rise {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
+    "@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}"
+    + _loop_keyframes("pop", "transform:scale(0)", "transform:scale(1)", "cubic-bezier(.3,1.5,.5,1)")
+    + _loop_keyframes("grow", "transform:scaleX(0)", "transform:scaleX(1)", "cubic-bezier(.6,0,.2,1)")
+    + ".a{animation:rise .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}"
     ".p>*{transform-box:fill-box;transform-origin:center;"
     f"animation:pop {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
     ".g{transform-box:fill-box;transform-origin:left center;"
