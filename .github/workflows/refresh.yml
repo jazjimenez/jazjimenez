@@ -16,16 +16,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python build.py
+      # Rebuild on top of the latest main and retry, so this never clashes with
+      # a Minesweeper move that was pushed at the same time.
+      - name: Rebuild and push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Commit if anything changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A README.md assets data
-          git diff --cached --quiet || git commit -m "Refresh profile cards"
-          git push
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            python build.py
+            git add -A README.md assets data
+            git diff --cached --quiet && break
+            git commit -q -m "Refresh profile cards"
+            git push -q origin HEAD:main && break
+            sleep $((attempt * 3))
+          done

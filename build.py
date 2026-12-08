@@ -21,6 +21,8 @@ from collections import Counter
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import minesweeper
+
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "assets"
 DATA = ROOT / "data"
@@ -634,6 +636,7 @@ def readme(p: dict, m: dict, fetched: str) -> str:
 
 <p>{links}</p>
 
+{minesweeper.section()}
 <sub>Cards are drawn by <a href="./build.py">build.py</a> from live GitHub data, refreshed daily. Last refresh: {fetched}.</sub>
 """
 

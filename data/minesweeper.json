@@ -1,0 +1,16 @@
+{
+ "boom": null,
+ "cols": 9,
+ "games": {
+  "lost": 0,
+  "won": 0
+ },
+ "log": [],
+ "mine_cells": [],
+ "mines": 10,
+ "moves": 0,
+ "players": [],
+ "revealed": [],
+ "rows": 9,
+ "status": "playing"
+}
