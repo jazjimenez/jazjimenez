@@ -224,7 +224,8 @@ def corner(u: float, v: float) -> float:
 
 
 # Animations, plain CSS so they play inside GitHub's <img> tags.
-# Text (class a) rises in once and then stays still, so it is easy to read.
+# Text (class a) drops in once, row by row from the top, then stays still so it
+# is easy to read.
 # Graphics (class p: halftone dots and calendar squares; class g: language bar,
 # which grows downward)
 # loop every LOOP seconds: build in, hold, fade out, short pause, repeat.
@@ -243,7 +244,7 @@ def _loop_keyframes(name: str, hidden: str, shown: str, ease_in: str) -> str:
 
 ANIM_CSS = (
     "<style>"
-    "@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}"
+    "@keyframes rise{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}"
     + _loop_keyframes("pop", "transform:scale(0)", "transform:scale(1)", "cubic-bezier(.3,1.5,.5,1)")
     + _loop_keyframes("grow", "transform:scaleY(0)", "transform:scaleY(1)", "cubic-bezier(.6,0,.2,1)")
     + ".a{animation:rise .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}"
@@ -388,14 +389,15 @@ def card_signal(p, m, t):
     b = ""
     for i, s in enumerate(p["signal"]):
         x = 40 + i * (col + 16)
-        b += f'<g {anim("a", 0.1 + 0.15 * i)}>'
+        # the three boxes, then each line of text across all boxes, top to bottom
+        b += f'<g {anim("a", 0.05)}>'
         b += f'<rect x="{x}" y="24" width="{col}" height="102" rx="10" fill="{t["panel"]}" stroke="{t["border"]}"/>'
-        b += f'<rect x="{x}" y="24" width="4" height="102" rx="2" fill="{t["accent"]}"/>'
-        b += kicker(x + 22, 54, s["label"], t)
+        b += f'<rect x="{x}" y="24" width="4" height="102" rx="2" fill="{t["accent"]}"/></g>'
+        b += f'<g {anim("a", 0.2)}>' + kicker(x + 22, 54, s["label"], t) + "</g>"
         val = fill(s["value"], m)
         size = min(19, int((col - 40) / (len(val) * 0.56)))  # shrink long values to fit
-        b += text(x + 22, 84, val, size, t["text"], 700)
-        b += text(x + 22, 108, fill(s["sub"], m), 13, t["muted"]) + "</g>"
+        b += f'<g {anim("a", 0.35)}>' + text(x + 22, 84, val, size, t["text"], 700) + "</g>"
+        b += f'<g {anim("a", 0.5)}>' + text(x + 22, 108, fill(s["sub"], m), 13, t["muted"]) + "</g>"
     return svg(W, h, t, b, "What teams can evaluate quickly", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
 
 
@@ -405,9 +407,8 @@ def card_numbers(p, m, t):
     b = ""
     for i, s in enumerate(p["numbers"]):
         cx = 40 + col * i + col / 2
-        b += f'<g {anim("a", 0.1 + 0.15 * i)}>'
-        b += text(cx, 70, fill(s["value"], m), 40, t["text"], 700, anchor="middle")
-        b += text(cx, 98, s["label"], 13, t["muted"], anchor="middle") + "</g>"
+        b += f'<g {anim("a", 0.1)}>' + text(cx, 70, fill(s["value"], m), 40, t["text"], 700, anchor="middle") + "</g>"
+        b += f'<g {anim("a", 0.3)}>' + text(cx, 98, s["label"], 13, t["muted"], anchor="middle") + "</g>"
         if i:
             b += f'<line x1="{40 + col * i}" y1="34" x2="{40 + col * i}" y2="98" stroke="{t["border"]}"/>'
     return svg(W, h, t, b, "Proof at a glance", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
@@ -417,7 +418,7 @@ def card_languages(p, m, t):
     langs = m["langs"]
     rows = (len(langs) + 2) // 3
     h = 112 + rows * 30
-    b = kicker(40, 46, "Languages across every public repo I've shipped to", t)
+    b = f'<g {anim("a", 0.05)}>' + kicker(40, 46, "Languages across every public repo I've shipped to", t) + "</g>"
     x, bw = 40, W - 80
     b += f'<clipPath id="c"><rect x="40" y="62" width="{bw}" height="12" rx="6"/></clipPath><g clip-path="url(#c)">'
     for i, (name, share, color) in enumerate(langs):
@@ -429,7 +430,7 @@ def card_languages(p, m, t):
     b += "</g>"
     for i, (name, share, color) in enumerate(langs):
         cx, cy = 40 + (i % 3) * 310, 110 + (i // 3) * 30
-        b += f'<g {anim("a", 0.5 + 0.08 * i)}>'
+        b += f'<g {anim("a", 0.5 + 0.15 * (i // 3))}>'  # one legend row at a time
         b += f'<circle cx="{cx + 6}" cy="{cy - 5}" r="6" fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>'
         b += text(cx + 22, cy, name, 15, t["text"], 600)
         b += text(cx + 150, cy, f"{share * 100:.1f}%", 14, t["muted"], font=MONO) + "</g>"
@@ -442,10 +443,10 @@ def card_activity(p, m, t):
     lead = (first.weekday() + 1) % 7  # GitHub weeks start on Sunday
     top = max((d["contributionCount"] for d in days), default=1) or 1
     cell, gap, x0, y0 = 14, 3, 52, 70
-    b = kicker(40, 44, "Consistency · last 12 months", t)
+    b = f'<g {anim("a", 0.05)}>' + kicker(40, 44, "Consistency · last 12 months", t)
     b += text(W - 40, 44,
               f"{m['contributions']} contributions · {m['active_days']} active days · "
-              f"longest streak {m['longest_streak']}d", 13, t["muted"], font=MONO, anchor="end")
+              f"longest streak {m['longest_streak']}d", 13, t["muted"], font=MONO, anchor="end") + "</g>"
     last_month = None
     rows: dict[int, list[str]] = {}  # weekday -> squares, so the wave runs top to bottom
     for i, d in enumerate(days):
