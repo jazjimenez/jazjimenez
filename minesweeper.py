@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Minesweeper for the profile README, played through GitHub issues.
 
-Each hidden square in the README links to a new issue titled
-"minesweeper|reveal|C4". The minesweeper workflow runs
+Each hidden square in the README links to the Minesweeper issue form with the
+title "minesweeper|C4"; the form asks whether to open the square or place/remove
+a flag. The minesweeper workflow runs
 
-    python minesweeper.py move            # reads ISSUE_TITLE and PLAYER from the env
+    python minesweeper.py move            # reads ISSUE_TITLE, ISSUE_BODY, PLAYER
 
 which applies the move to data/minesweeper.json and writes the reply for the
 issue to data/minesweeper-reply.md. build.py then redraws the README.
@@ -40,8 +41,11 @@ PAPER = "#f4f4fd"
 EDGE = "#c9cbf2"
 
 # Title format, checked strictly: issue titles are untrusted input.
-MOVE_RE = re.compile(r"^minesweeper\|(reveal)\|([A-I])([1-9])$")
+# "minesweeper|C4" comes from the issue form; "minesweeper|reveal|C4" and
+# "minesweeper|flag|C4" are also accepted for people typing titles by hand.
+MOVE_RE = re.compile(r"^minesweeper\|(?:(reveal|flag)\|)?([A-I])([1-9])$")
 NEW_RE = re.compile(r"^minesweeper\|new$")
+FLAG_CHOICE = "Place or remove a flag"  # option text in .github/ISSUE_TEMPLATE/minesweeper.yml
 
 
 # ── State ────────────────────────────────────────────────────
@@ -51,6 +55,7 @@ def new_state(games: dict | None = None) -> dict:
         "rows": ROWS, "cols": COLS, "mines": MINES,
         "mine_cells": [],          # placed on the first move, so it is always safe
         "revealed": [],
+        "flags": [],
         "status": "playing",       # playing | won | lost
         "boom": None,
         "moves": 0,
@@ -62,7 +67,9 @@ def new_state(games: dict | None = None) -> dict:
 
 def load() -> dict:
     if STATE.exists():
-        return json.loads(STATE.read_text())
+        s = json.loads(STATE.read_text())
+        s.setdefault("flags", [])  # games saved before flags existed
+        return s
     return new_state()
 
 
@@ -99,6 +106,8 @@ def reveal(s: dict, r: int, c: int, player: str) -> str:
         return "over"
     if [r, c] in s["revealed"]:
         return "already"
+    if [r, c] in s["flags"]:
+        return "flagged"
     if not s["mine_cells"]:
         place_mines(s, r, c)
     mines = {tuple(m) for m in s["mine_cells"]}
@@ -119,7 +128,9 @@ def reveal(s: dict, r: int, c: int, player: str) -> str:
                 continue
             opened.add(cell)
             if count(s, *cell) == 0:
-                stack.extend(n for n in neighbours(*cell) if n not in opened and n not in mines)
+                flags = {tuple(f) for f in s["flags"]}
+                stack.extend(n for n in neighbours(*cell)
+                             if n not in opened and n not in mines and n not in flags)
         new = len(opened) - len(s["revealed"])
         s["revealed"] = sorted(list(x) for x in opened)
         if len(opened) == ROWS * COLS - MINES:
@@ -130,6 +141,25 @@ def reveal(s: dict, r: int, c: int, player: str) -> str:
             n = count(s, r, c)
             result = f"opened {new} square{'s' * (new != 1)}" if new > 1 else (
                 f"{n} mine{'s' * (n != 1)} nearby")
+    s["log"] = ([{"player": player, "move": name(r, c), "result": result}] + s["log"])[:5]
+    return result
+
+
+def toggle_flag(s: dict, r: int, c: int, player: str) -> str:
+    if s["status"] != "playing":
+        return "over"
+    if [r, c] in s["revealed"]:
+        return "already"
+    s["moves"] += 1
+    if player not in s["players"]:
+        s["players"].append(player)
+    if [r, c] in s["flags"]:
+        s["flags"].remove([r, c])
+        result = "removed a flag"
+    else:
+        s["flags"].append([r, c])
+        s["flags"].sort()
+        result = "placed a flag"
     s["log"] = ([{"player": player, "move": name(r, c), "result": result}] + s["log"])[:5]
     return result
 
@@ -166,6 +196,13 @@ def _burst(color: str) -> str:
     return f'<g fill="{color}">{"".join(out)}</g>'
 
 
+def _flag(color: str) -> str:
+    """A pennant on a pole."""
+    return (f'<g fill="{color}"><rect x="11" y="7" width="2.2" height="17" rx="1"/>'
+            f'<path d="M13.2 7.5 L24 12 L13.2 16.5 Z"/>'
+            f'<rect x="8" y="23" width="9" height="2.4" rx="1.2"/></g>')
+
+
 def draw_tiles() -> None:
     TILES.mkdir(parents=True, exist_ok=True)
     box = f'<rect x="1" y="1" width="{TILE - 2}" height="{TILE - 2}" rx="5"'
@@ -174,6 +211,10 @@ def draw_tiles() -> None:
         "open": f'{box} fill="{PAPER}" stroke="{EDGE}"/>',
         "mine": f'{box} fill="{PAPER}" stroke="{EDGE}"/>' + _burst(INK),
         "boom": f'{box} fill="{INK}"/>' + _burst("#ffffff"),
+        "flag": f'{box} fill="{INK}"/>' + _dots("#ffffff", 0.18) + _flag("#ffffff"),
+        "wrongflag": (f'{box} fill="{PAPER}" stroke="{EDGE}"/>' + _flag(INK)
+                      + f'<path d="M8 8 L24 24 M24 8 L8 24" stroke="{INK}" stroke-width="2.2" '
+                        f'stroke-linecap="round" opacity=".85"/>'),
     }
     for n in range(1, 9):
         tiles[str(n)] = (f'{box} fill="{PAPER}" stroke="{EDGE}"/>'
@@ -187,15 +228,15 @@ def draw_tiles() -> None:
 # ── README section ───────────────────────────────────────────
 
 def issue_url(title: str) -> str:
-    body = ("Just press **Create** (or **Submit new issue**) without changing anything. "
-            "A bot plays your move and updates the board on the profile in about a minute.")
-    return f"https://github.com/{REPO}/issues/new?title={quote(title, safe='')}&body={quote(body, safe='')}"
+    """Link to the Minesweeper issue form with the title filled in."""
+    return f"https://github.com/{REPO}/issues/new?template=minesweeper.yml&title={quote(title, safe='')}"
 
 
 def section() -> str:
     s = load()
     revealed = {tuple(x) for x in s["revealed"]}
     mines = {tuple(m) for m in s["mine_cells"]}
+    flags = {tuple(f) for f in s["flags"]}
     over = s["status"] != "playing"
     rows = []
     for r in range(ROWS):
@@ -204,26 +245,39 @@ def section() -> str:
             if (r, c) in revealed:
                 n = count(s, r, c)
                 cells.append(f'<img src="./assets/ms/{n if n else "open"}.svg" width="{TILE}" alt="{name(r, c)} open, {n}">')
-            elif over and (r, c) in mines:
-                kind = "boom" if s["boom"] == [r, c] else "mine"
-                cells.append(f'<img src="./assets/ms/{kind}.svg" width="{TILE}" alt="{name(r, c)} mine">')
             elif over:
-                cells.append(f'<img src="./assets/ms/hidden.svg" width="{TILE}" alt="{name(r, c)} hidden">')
+                if (r, c) in mines:
+                    # a win shows every mine as flagged; a loss shows the mines,
+                    # keeping the ones players had correctly flagged
+                    kind = ("boom" if s["boom"] == [r, c] else
+                            "flag" if s["status"] == "won" or (r, c) in flags else "mine")
+                elif (r, c) in flags:
+                    kind = "wrongflag"
+                else:
+                    kind = "hidden"
+                cells.append(f'<img src="./assets/ms/{kind}.svg" width="{TILE}" alt="{name(r, c)} {kind}">')
             else:
-                cells.append(f'<a href="{issue_url(f"minesweeper|reveal|{name(r, c)}")}">'
-                             f'<img src="./assets/ms/hidden.svg" width="{TILE}" alt="Open {name(r, c)}"></a>')
+                kind, label = (("flag", f"{name(r, c)} flagged") if (r, c) in flags
+                               else ("hidden", f"Play {name(r, c)}"))
+                cells.append(f'<a href="{issue_url(f"minesweeper|{name(r, c)}")}">'
+                             f'<img src="./assets/ms/{kind}.svg" width="{TILE}" alt="{label}"></a>')
         rows.append("".join(cells))
     board = "<br>\n".join(rows)
 
     if s["status"] == "playing":
-        status = (f"{MINES} mines hidden · {s['moves']} move{'s' * (s['moves'] != 1)} so far · "
+        nf = len(s["flags"])
+        status = (f"{MINES} mines hidden · {nf} flag{'s' * (nf != 1)} placed · "
+                  f"{s['moves']} move{'s' * (s['moves'] != 1)} so far · "
                   f"{len(s['players'])} player{'s' * (len(s['players']) != 1)}")
-        how = ("Click any blue square to open it. Each click opens a GitHub issue: press <b>Create</b> "
-               "and a bot plays your move and updates this board in about a minute.")
+        how = ("Click a blue square, choose <b>Open</b> or <b>Flag</b>, and press <b>Create</b>. "
+               "A bot plays your move and updates this board in about a minute. "
+               "Click a flagged square to remove its flag.")
     else:
         verdict = "Board cleared! 🎉" if s["status"] == "won" else "Boom. Someone hit a mine."
         status = f"{verdict} {s['moves']} moves by {len(s['players'])} player{'s' * (len(s['players']) != 1)}."
-        how = f'<a href="{issue_url("minesweeper|new")}"><b>Start a new game →</b></a>'
+        new_body = quote("Just press **Create**. A bot starts a fresh board on the profile in about a minute.", safe="")
+        new_url = f"https://github.com/{REPO}/issues/new?title={quote('minesweeper|new', safe='')}&body={new_body}"
+        how = f'<a href="{new_url}"><b>Start a new game →</b></a>'
 
     log = ""
     if s["log"]:
@@ -241,6 +295,7 @@ def section() -> str:
 
 def move_from_env() -> int:
     title = os.environ.get("ISSUE_TITLE", "").strip()
+    body_lines = {line.strip() for line in os.environ.get("ISSUE_BODY", "").splitlines()}
     player = os.environ.get("PLAYER", "")
     if not re.fullmatch(r"[A-Za-z0-9-]{1,39}", player):
         player = "someone"
@@ -261,10 +316,15 @@ def move_from_env() -> int:
         REPLY.write_text("I couldn't read that move. Use the squares on the profile to play.\n")
         return 0
     c, r = COL_NAMES.index(m.group(2)), int(m.group(3)) - 1
-    result = reveal(s, r, c, player)
+    wants_flag = m.group(1) == "flag" or (m.group(1) is None and FLAG_CHOICE in body_lines)
+    result = (toggle_flag if wants_flag else reveal)(s, r, c, player)
     save(s)
     cell = name(r, c)
     reply = {
+        "flagged": f"{cell} has a flag on it, so I left it closed. To open it, remove the flag first "
+                   f"(choose **{FLAG_CHOICE}**). [Back to the board]({profile})",
+        "placed a flag": f"🚩 Flag placed on {cell}. [Back to the board]({profile})",
+        "removed a flag": f"Flag removed from {cell}. [Back to the board]({profile})",
         "over": f"This game is already over. [Start a new one]({profile}) from the profile.",
         "already": f"{cell} is already open. [Pick another square]({profile}).",
         "hit a mine": f"💥 {cell} was a mine. Game over! [Start a new game]({profile}).",

@@ -1,7 +1,8 @@
 name: Minesweeper move
 
-# A visitor clicks a square on the profile, which opens an issue titled
-# "minesweeper|reveal|C4" (or "minesweeper|new"). This plays the move,
+# A visitor clicks a square on the profile, which opens the Minesweeper issue
+# form titled "minesweeper|C4" with an Open / Flag choice (or an issue titled
+# "minesweeper|new"). This plays the move,
 # redraws the README, then replies to the issue and closes it.
 on:
   issues:
@@ -23,11 +24,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Untrusted input (the issue title and author) only reaches the game
+      # Untrusted input (the issue title, body and author) only reaches the game
       # through environment variables, which minesweeper.py checks strictly.
       - name: Play the move and push (retries if another move landed first)
         env:
           ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
           PLAYER: ${{ github.event.issue.user.login }}
         run: |
           git config user.name "github-actions[bot]"

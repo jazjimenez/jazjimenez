@@ -1,0 +1,15 @@
+name: Minesweeper move
+description: Play a move in the Minesweeper game on the profile. Opened from the board; the square is already filled in.
+title: "minesweeper|"
+body:
+  - type: dropdown
+    id: action
+    attributes:
+      label: What do you want to do?
+      description: Press Create below. A bot plays your move and updates the board on the profile in about a minute.
+      options:
+        - Open this square
+        - Place or remove a flag
+      default: 0
+    validations:
+      required: true
