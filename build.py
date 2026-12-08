@@ -227,7 +227,7 @@ def corner(u: float, v: float) -> float:
 # Text (class a) drops in once, row by row from the top, then stays still so it
 # is easy to read.
 # Graphics (class p: halftone dots and calendar squares; class g: language bar
-# sections and the work cards' accent bars, which grow downward)
+# sections and the signal and work cards' accent bars, which grow downward)
 # loop every LOOP seconds: build in, hold, fade out, short pause, repeat.
 # Per-element delays only shift the phase, so the stagger and the dot wave play
 # in and out every cycle. Everything is fully visible if animation is
@@ -392,7 +392,9 @@ def card_signal(p, m, t):
         # the three boxes, then each line of text across all boxes, top to bottom
         b += f'<g {anim("a", 0.05)}>'
         b += f'<rect x="{x}" y="24" width="{col}" height="102" rx="10" fill="{t["panel"]}" stroke="{t["border"]}"/>'
-        b += f'<rect x="{x}" y="24" width="4" height="102" rx="2" fill="{t["accent"]}"/></g>'
+        # accent bar loops top to bottom, like the work cards' bars; it stays inside
+        # the box's group so it moves with the box while that drops in
+        b += f'<rect {anim("g", 0.1 + 0.12 * i)} x="{x}" y="24" width="4" height="102" rx="2" fill="{t["accent"]}"/></g>'
         b += f'<g {anim("a", 0.2)}>' + kicker(x + 22, 54, s["label"], t) + "</g>"
         val = fill(s["value"], m)
         size = min(19, int((col - 40) / (len(val) * 0.56)))  # shrink long values to fit
