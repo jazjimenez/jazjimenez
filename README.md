@@ -119,8 +119,6 @@ Discord bot that starts and stops Minecraft servers hosted on AWS.
 ### Beyond code
 
 - **Shared Task Chair**, AILRIC 2026 (AI in Language Research International Conference): ran peer review for 6 submissions from 18 authors.
-- **Public Relations Head**, DLSU Harlequin Theatre Guild: led 4 PR divisions and closed 30+ partnerships.
-- **Dean's List**, First Honors (AY 2025–26 T3) and Second Honors (twice).
 
 ### Let's talk
 
