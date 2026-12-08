@@ -226,8 +226,8 @@ def corner(u: float, v: float) -> float:
 # Animations, plain CSS so they play inside GitHub's <img> tags.
 # Text (class a) drops in once, row by row from the top, then stays still so it
 # is easy to read.
-# Graphics (class p: halftone dots and calendar squares; class g: language bar,
-# which grows downward)
+# Graphics (class p: halftone dots and calendar squares; class g: language bar
+# sections and the work cards' accent bars, which grow downward)
 # loop every LOOP seconds: build in, hold, fade out, short pause, repeat.
 # Per-element delays only shift the phase, so the stagger and the dot wave play
 # in and out every cycle. Everything is fully visible if animation is
@@ -512,7 +512,11 @@ def card_work(w: dict, t: dict, h: int, offset: float = 0.0) -> str:
     """One project card. Lines drop in from the top; offset delays the whole card."""
     L = work_layout(w)
     x, d = 28, offset + 0.05
-    b, y = "", 40
+    # accent bar down the left edge: draws itself top to bottom on the loop, so a
+    # card is always in motion when someone scrolls to it, while its text stays still
+    b = (f'<rect {anim("g", offset + 0.1)} x="14" y="24" width="4" height="{h - 48}" rx="2" '
+         f'fill="{t["accent"]}"/>')
+    y = 40
 
     def line(y, s, size, color, weight=400, font=SANS, extra=""):
         nonlocal d
