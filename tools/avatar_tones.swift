@@ -18,8 +18,16 @@ guard args.count >= 3 else {
 let size = args.count > 3 ? Int(args[3])! : 120
 
 guard let ns = NSImage(contentsOfFile: args[1]),
-      let cg = ns.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+      let full = ns.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
     FileHandle.standardError.write("cannot read image\n".data(using: .utf8)!)
+    exit(1)
+}
+// The tone grid is square. A tall portrait is cropped to a square from the top
+// (keeps head and shoulders); a wide one is cropped to its centre.
+let side = min(full.width, full.height)
+let cropX = (full.width - side) / 2
+guard let cg = full.cropping(to: CGRect(x: cropX, y: 0, width: side, height: side)) else {
+    FileHandle.standardError.write("cannot crop image\n".data(using: .utf8)!)
     exit(1)
 }
 

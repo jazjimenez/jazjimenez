@@ -11,6 +11,7 @@ Standard library only, so the GitHub Action needs no installs.
 """
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import json
 import os
@@ -292,7 +293,7 @@ def kicker(x, y, s, t):
 
 # Halftone portrait: data/avatar.json holds a tone grid made by tools/avatar_tones.swift.
 # Crop of the source photo (left, top, right, bottom as fractions) and contrast curve.
-PORTRAIT_CROP = (0.105, 0.08, 0.895, 0.78)
+PORTRAIT_CROP = (0.0, 0.1, 1.0, 0.98)
 PORTRAIT_W = 340  # width of the portrait strip on the right of the header
 
 
@@ -308,6 +309,8 @@ def load_portrait(crop=PORTRAIT_CROP):
         l, tp, r, bt = crop
         x = (l + u * (r - l)) * (n - 1)
         y = (tp + v * (bt - tp)) * (n - 1)
+        x = max(0.0, min(n - 1.0, x))  # stay inside the photo whatever the crop
+        y = max(0.0, min(n - 1.0, y))
         x0, y0 = int(x), int(y)
         x1, y1 = min(x0 + 1, n - 1), min(y0 + 1, n - 1)
         fx, fy = x - x0, y - y0
@@ -347,6 +350,61 @@ def avatar_svg(size: int = 1000, step: float = 13) -> str | None:
 
 
 
+# ── Header portrait panel ────────────────────────────────────
+# The photo as it is (no halftone), cut out by tools/portrait_cutout.swift into
+# data/portrait.jpg + data/portrait-mask.png. Layers, back to front: the first
+# name in outlined letters, the photo, then sparkles. Animation follows the same
+# order: name rows drop in (once, they're text), the photo drops in (once), then
+# the sparkles pop in and keep twinkling on the loop.
+PANEL_W = 360                       # width of the white panel on the right of the header
+PHOTO = DATA / "portrait.jpg"
+PHOTO_MASK = DATA / "portrait-mask.png"
+# Sparkles in the source photo's square crop (1600 px side): x, y, radius, white?
+SPARKLES = [(280, 340, 170, False), (430, 555, 70, False), (1110, 1205, 62, True), (1320, 1440, 175, True)]
+
+
+def star(cx: float, cy: float, r: float, k: float = 0.2) -> str:
+    """Four-point sparkle with concave sides."""
+    q = k * r
+    return (f"M{cx:.1f} {cy - r:.1f} Q{cx + q:.1f} {cy - q:.1f} {cx + r:.1f} {cy:.1f} "
+            f"Q{cx + q:.1f} {cy + q:.1f} {cx:.1f} {cy + r:.1f} Q{cx - q:.1f} {cy + q:.1f} {cx - r:.1f} {cy:.1f} "
+            f"Q{cx - q:.1f} {cy - q:.1f} {cx:.1f} {cy - r:.1f}Z")
+
+
+def portrait_panel(p: dict, h: int) -> str:
+    x0 = W - PANEL_W
+    first = p["name"].split()[0].upper()
+    size = PANEL_W / (len(first) * 0.6)          # monospace: letters fill the panel width
+    out = (f'<clipPath id="panel"><rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="13"/></clipPath>'
+           f'<g clip-path="url(#panel)"><rect x="{x0}" y="0" width="{PANEL_W}" height="{h}" fill="#ffffff"/>')
+    # 1. name rows, outlined, top to bottom
+    row_h = size * 0.78
+    for i in range(int(h / row_h) + 2):
+        y = row_h * (i + 1) - size * 0.08
+        out += (f'<g {anim("a", 0.1 + 0.15 * i)}><text x="{x0 + PANEL_W / 2:.1f}" y="{y:.1f}" '
+                f'text-anchor="middle" font-family="{MONO}" font-size="{size:.1f}" font-weight="800" '
+                f'fill="none" stroke="{INK}" stroke-width="2.5" textLength="{PANEL_W - 6}" '
+                f'lengthAdjust="spacingAndGlyphs">{escape(first)}</text></g>')
+    # 2. the photo, fitted to the panel height and centred
+    ph = h
+    px, py, f = x0 + (PANEL_W - ph) / 2, 0, ph / 1600
+    jpg = base64.b64encode(PHOTO.read_bytes()).decode()
+    msk = base64.b64encode(PHOTO_MASK.read_bytes()).decode()
+    holes = "".join(f'<path d="{star(px + sx * f, py + sy * f, sr * f * 1.08)}" fill="{INK}"/>'
+                    for sx, sy, sr, white in SPARKLES if white)  # under the photo: fills where the old sparkles were cut out
+    out += (f'<mask id="pm" maskUnits="userSpaceOnUse" x="{px}" y="{py}" width="{ph}" height="{ph}">'
+            f'<image href="data:image/png;base64,{msk}" x="{px}" y="{py}" width="{ph}" height="{ph}"/></mask>'
+            f'<g {anim("a", 0.8)}>{holes}'
+            f'<image href="data:image/jpeg;base64,{jpg}" x="{px}" y="{py}" width="{ph}" height="{ph}" mask="url(#pm)"/></g>')
+    # 3. sparkles, popping in one after another, then twinkling on the loop
+    for i, (sx, sy, sr, white) in enumerate(SPARKLES):
+        fill, stroke = ("#ffffff", f' stroke="{INK}" stroke-width="2"') if white else (INK, "")
+        out += (f'<g {anim("p", 1.4 + 0.15 * i)}><path d="{star(px + sx * f, py + sy * f, sr * f)}" '
+                f'fill="{fill}"{stroke}/></g>')
+    out += f'<line x1="{x0}" y1="0" x2="{x0}" y2="{h}" stroke="{INK}" stroke-width="3"/></g>'
+    return out
+
+
 def card_header(p, m, t):
     h, dy = 300, 25
     b = f'<g {anim("a", 0.05)}>' + kicker(40, 52 + dy, f"Recruiter brief · @{p['login']} · {p['location']}", t) + "</g>"
@@ -362,6 +420,9 @@ def card_header(p, m, t):
         '<animate attributeName="opacity" values="1;.25;1" dur="2.4s" repeatCount="indefinite"/></circle>'
     )
     b += text(72, 220 + dy, pill, 13, t["text"], 500) + "</g>"
+
+    if PHOTO.exists() and PHOTO_MASK.exists():  # the photo itself, with name and sparkles
+        return svg(W, h, t, b, f"{p['name']}, {p['role']}", portrait_panel(p, h))
 
     if PORTRAIT is None:  # no avatar data: plain halftone gradient
         def density(u, v):
