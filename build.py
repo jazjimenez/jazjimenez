@@ -470,7 +470,8 @@ def card_activity(p, m, t):
             f"<title>{d['date']}: {c}</title></rect>")
         date = dt.date.fromisoformat(d["date"])
         if wd == 0 and date.month != last_month and date.day <= 7:
-            b += text(x, y0 - 10, date.strftime("%b"), 11, t["muted"], font=MONO)
+            # month labels are text, so they drop in once (with the top row of squares)
+            b += f'<g {anim("a", 0.1)}>' + text(x, y0 - 10, date.strftime("%b"), 11, t["muted"], font=MONO) + "</g>"
             last_month = date.month
     for wd, cells in sorted(rows.items()):
         b += f'<g {anim("p", 0.1 + wd * 0.16)}>{"".join(cells)}</g>'
