@@ -172,28 +172,36 @@ def halftone(w: int, h: int, t: dict, density, step: float = 12, opacity: float 
     """Dots on a 45-degree lattice, like a print screen.
 
     density(u, v) -> 0..1, with u, v in 0..1 across the card. Bigger value, bigger dot.
-    """
-    """
+
     wave = (start, spread, bands[, x_from]): dots pop in as a wave from left to right,
     in `bands` vertical strips between x_from and the right edge, starting at
-    `start` s and taking `spread` s. wave_axis="y" runs it top to bottom instead
-    (x_from is then ignored).
+    `start` s and taking `spread` s. wave_axis="y" runs it top to bottom instead,
+    across the rows that have dots (x_from is then ignored).
     """
     bands = wave[2] if wave else 1
     x_from = wave[3] if wave and len(wave) > 3 else 0
-    out: list[list[str]] = [[] for _ in range(bands)]
+    dots = []
     row, y = 0, 0.0
     while y <= h + step:
         x = (step / 2) * (row % 2)
         while x <= w + step:
             r = max(0.0, min(1.0, density(x / w, y / h))) * step * 0.62
             if r >= 0.6:
-                pos = y / h if wave_axis == "y" else (x - x_from) / (w - x_from)
-                band = min(bands - 1, max(0, int(pos * bands)))
-                out[band].append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}"/>')
+                dots.append((x, y, r))
             x += step
         y += step / 2
         row += 1
+    # a top-to-bottom wave spans only the rows that actually have dots
+    y_lo = min((d[1] for d in dots), default=0)
+    y_hi = max((d[1] for d in dots), default=h)
+    out: list[list[str]] = [[] for _ in range(bands)]
+    for x, y, r in dots:
+        if wave_axis == "y":
+            pos = (y - y_lo) / ((y_hi - y_lo) or 1)
+        else:
+            pos = (x - x_from) / (w - x_from)
+        out[min(bands - 1, max(0, int(pos * bands)))].append(
+            f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}"/>')
     if wave:
         start, spread = wave[0], wave[1]
         inner = "".join(f'<g {anim("p", start + spread * i / bands)}>{"".join(c)}</g>'
@@ -388,7 +396,7 @@ def card_signal(p, m, t):
         size = min(19, int((col - 40) / (len(val) * 0.56)))  # shrink long values to fit
         b += text(x + 22, 84, val, size, t["text"], 700)
         b += text(x + 22, 108, fill(s["sub"], m), 13, t["muted"]) + "</g>"
-    return svg(W, h, t, b, "What teams can evaluate quickly", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8, W * 0.65)))
+    return svg(W, h, t, b, "What teams can evaluate quickly", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
 
 
 def card_numbers(p, m, t):
@@ -402,7 +410,7 @@ def card_numbers(p, m, t):
         b += text(cx, 98, s["label"], 13, t["muted"], anchor="middle") + "</g>"
         if i:
             b += f'<line x1="{40 + col * i}" y1="34" x2="{40 + col * i}" y2="98" stroke="{t["border"]}"/>'
-    return svg(W, h, t, b, "Proof at a glance", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8, W * 0.65)))
+    return svg(W, h, t, b, "Proof at a glance", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
 
 
 def card_languages(p, m, t):
@@ -425,7 +433,7 @@ def card_languages(p, m, t):
         b += f'<circle cx="{cx + 6}" cy="{cy - 5}" r="6" fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>'
         b += text(cx + 22, cy, name, 15, t["text"], 600)
         b += text(cx + 150, cy, f"{share * 100:.1f}%", 14, t["muted"], font=MONO) + "</g>"
-    return svg(W, h, t, b, "Technical toolkit", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8, W * 0.65)))
+    return svg(W, h, t, b, "Technical toolkit", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
 
 
 def card_activity(p, m, t):
@@ -458,7 +466,7 @@ def card_activity(p, m, t):
     for wd, lab in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
         b += text(x0 - 10, y0 + wd * (cell + gap) + 11, lab, 11, t["muted"], font=MONO, anchor="end")
     h = y0 + 7 * (cell + gap) + 24
-    return svg(W, h, t, b, "Contribution calendar", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8, W * 0.65)))
+    return svg(W, h, t, b, "Contribution calendar", halftone(W, h, t, corner, opacity=0.22, wave=(0.6, 0.6, 8), wave_axis="y"))
 
 
 CARDS = {
