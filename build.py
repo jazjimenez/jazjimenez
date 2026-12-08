@@ -213,19 +213,32 @@ def corner(u: float, v: float) -> float:
     return 0.9 * (1 - smooth(0.0, 0.38, d))
 
 
-# One-shot entrance animations, plain CSS so they play inside GitHub's <img> tags.
-# Elements are fully visible if animation is unsupported, and nothing moves for
-# people who ask their OS for reduced motion.
+# Looping animations, plain CSS so they play inside GitHub's <img> tags.
+# Every element runs the same LOOP-second cycle: build in, hold, fade out, pause,
+# repeat. Per-element delays only shift the phase, so the stagger (and the dot
+# wave) plays in and out every cycle. Elements are fully visible if animation is
+# unsupported, and nothing moves for people who ask their OS for reduced motion.
+LOOP = 10  # seconds per cycle
+
+
+def _keyframes(name: str, hidden: str, shown: str, ease_in: str) -> str:
+    # 0-8%: build in, 8-82%: hold, 82-90%: fade out, 90-100%: stay hidden
+    return (f"@keyframes {name}{{0%{{{hidden};animation-timing-function:{ease_in}}}"
+            f"8%,82%{{{shown};animation-timing-function:cubic-bezier(.5,0,.75,0)}}"
+            f"90%,100%{{{hidden}}}}}")
+
+
 ANIM_CSS = (
     "<style>"
-    "@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}"
-    "@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}"
-    "@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}"
-    ".a{animation:rise .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}"
+    + _keyframes("rise", "opacity:0;transform:translateY(10px)", "opacity:1;transform:none",
+                 "cubic-bezier(.2,.7,.2,1)")
+    + _keyframes("pop", "transform:scale(0)", "transform:scale(1)", "cubic-bezier(.3,1.5,.5,1)")
+    + _keyframes("grow", "transform:scaleX(0)", "transform:scaleX(1)", "cubic-bezier(.6,0,.2,1)")
+    + f".a{{animation:rise {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
     ".p>*{transform-box:fill-box;transform-origin:center;"
-    "animation:pop .55s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}"
+    f"animation:pop {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
     ".g{transform-box:fill-box;transform-origin:left center;"
-    "animation:grow 1.1s cubic-bezier(.6,0,.2,1) both;animation-delay:var(--d,0s)}"
+    f"animation:grow {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
     "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
     "</style>"
 )
