@@ -1631,7 +1631,7 @@
        "color": "#3178c6",
        "name": "TypeScript"
       },
-      "size": 274458
+      "size": 283807
      },
      {
       "node": {
@@ -1645,14 +1645,14 @@
        "color": "#663399",
        "name": "CSS"
       },
-      "size": 39745
+      "size": 41314
      },
      {
       "node": {
        "color": "#f1e05a",
        "name": "JavaScript"
       },
-      "size": 7954
+      "size": 8598
      },
      {
       "node": {
@@ -1666,7 +1666,7 @@
        "color": "#e34c26",
        "name": "HTML"
       },
-      "size": 914
+      "size": 947
      }
     ]
    },
