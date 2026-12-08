@@ -217,7 +217,8 @@ def corner(u: float, v: float) -> float:
 
 # Animations, plain CSS so they play inside GitHub's <img> tags.
 # Text (class a) rises in once and then stays still, so it is easy to read.
-# Graphics (class p: halftone dots and calendar squares; class g: language bar)
+# Graphics (class p: halftone dots and calendar squares; class g: language bar,
+# which grows downward)
 # loop every LOOP seconds: build in, hold, fade out, short pause, repeat.
 # Per-element delays only shift the phase, so the stagger and the dot wave play
 # in and out every cycle. Everything is fully visible if animation is
@@ -236,11 +237,11 @@ ANIM_CSS = (
     "<style>"
     "@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}"
     + _loop_keyframes("pop", "transform:scale(0)", "transform:scale(1)", "cubic-bezier(.3,1.5,.5,1)")
-    + _loop_keyframes("grow", "transform:scaleX(0)", "transform:scaleX(1)", "cubic-bezier(.6,0,.2,1)")
+    + _loop_keyframes("grow", "transform:scaleY(0)", "transform:scaleY(1)", "cubic-bezier(.6,0,.2,1)")
     + ".a{animation:rise .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}"
     ".p>*{transform-box:fill-box;transform-origin:center;"
     f"animation:pop {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
-    ".g{transform-box:fill-box;transform-origin:left center;"
+    ".g{transform-box:fill-box;transform-origin:center top;"
     f"animation:grow {LOOP}s infinite both;animation-delay:var(--d,0s)}}"
     "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
     "</style>"
