@@ -54,12 +54,6 @@
 
 - **Shared Task Chair**, AILRIC 2026 (AI in Language Research International Conference): ran peer review for 6 submissions from 18 authors.
 
-### Let's talk
-
-Open to internships, research collaborations and good engineering teams.
-
-<p><a href="https://jazjimenez.github.io">Portfolio</a> · <a href="https://www.linkedin.com/in/jazjimenez">LinkedIn</a> · <a href="https://github.com/jazjimenez">GitHub</a></p>
-
 ### Minesweeper
 
 <p align="center">Click a blue square, choose <b>Open</b> or <b>Flag</b>, and press <b>Create</b>. A bot plays your move and updates this board in about a minute. Click a flagged square to remove its flag.</p>
