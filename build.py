@@ -576,16 +576,27 @@ HEADINGS = ["What teams can evaluate quickly", "Selected work", "Technical toolk
 HEADING_INK = {"light": "#1f2328", "dark": "#f0f6fc"}
 
 
+HEADING_PX = 20  # GitHub's h3 size; the image is drawn at its real size, not stretched
+
+
+def heading_width(label: str) -> int:
+    return int(len(label) * HEADING_PX * 0.6) + 8  # generous estimate of semibold text width
+
+
 def heading_svg(label: str, theme: str) -> str:
-    h = 40
-    body = f'<g {anim("a", 0.05)}>' + text(1, 29, label, 23, HEADING_INK[theme], 600) + "</g>"
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}" '
+    w, h = heading_width(label), 30
+    body = f'<g {anim("a", 0.05)}>' + text(1, 22, label, HEADING_PX, HEADING_INK[theme], 600) + "</g>"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
             f'role="img" aria-label="{escape(label)}"><title>{escape(label)}</title>{ANIM_CSS}{body}</svg>\n')
 
 
 def heading(label: str) -> str:
-    """A real <h3> (for screen readers and the page outline) holding the image."""
-    return f"<h3>{picture(f'h-{slug(label)}', label)}</h3>"
+    """A real <h3> (for screen readers and the page outline) holding the image at its
+    natural size, so the text matches GitHub's heading size at any page width."""
+    name = f"h-{slug(label)}"
+    return (f'<h3><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/{name}-dark.svg">'
+            f'<img alt="{escape(label)}" src="./assets/{name}-light.svg" width="{heading_width(label)}" '
+            f'height="30"></picture></h3>')
 
 
 def footer_svg(fetched: str, t: dict) -> str:
