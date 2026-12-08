@@ -7,7 +7,10 @@
 
 <p align="center"><a href="https://jazjimenez.github.io">Portfolio</a> · <a href="https://www.linkedin.com/in/jazjimenez">LinkedIn</a> · <a href="https://github.com/jazjimenez">GitHub</a></p>
 
-### What teams can evaluate quickly
+<h3><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/h-what-teams-can-evaluate-quickly-dark.svg">
+  <img alt="What teams can evaluate quickly" src="./assets/h-what-teams-can-evaluate-quickly-light.svg" width="100%">
+</picture></h3>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/signal-dark.svg">
@@ -19,7 +22,10 @@
   <img alt="Proof at a glance" src="./assets/numbers-light.svg" width="100%">
 </picture>
 
-### Selected work
+<h3><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/h-selected-work-dark.svg">
+  <img alt="Selected work" src="./assets/h-selected-work-light.svg" width="100%">
+</picture></h3>
 
 <p>
 <a href="https://github.com/Mango-Cats/tagabaybay"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-tagabaybay-dark.svg"><img alt="TagaBaybay (Research · IEEE TENCON 2026): Rule-based system that rewrites English loanwords into standard Filipino spelling. 3.34% character error rate on a new 2,319-word gold standard, beating regex, ablation and LLM baselines. My part: Built the morphology module and morphology-aware phoneme-to-grapheme alignment. Stack: Rust · Python · spaCy · NLTK" src="./assets/work-tagabaybay-light.svg" width="49%"></picture></a>
@@ -36,31 +42,46 @@
 
 <sub>Cards with ↗ open the repository. <a href="https://jazjimenez.github.io/hakbang-demo">Hakbang live demo ↗</a></sub>
 
-### Technical toolkit
+<h3><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/h-technical-toolkit-dark.svg">
+  <img alt="Technical toolkit" src="./assets/h-technical-toolkit-light.svg" width="100%">
+</picture></h3>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/languages-dark.svg">
   <img alt="Language breakdown" src="./assets/languages-light.svg" width="100%">
 </picture>
 
-### Consistency
+<h3><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/h-consistency-dark.svg">
+  <img alt="Consistency" src="./assets/h-consistency-light.svg" width="100%">
+</picture></h3>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg">
   <img alt="Contribution calendar" src="./assets/activity-light.svg" width="100%">
 </picture>
 
-### Beyond code
+<h3><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/h-beyond-code-dark.svg">
+  <img alt="Beyond code" src="./assets/h-beyond-code-light.svg" width="100%">
+</picture></h3>
 
 - **Shared Task Chair**, AILRIC 2026 (AI in Language Research International Conference): ran peer review for 6 submissions from 18 authors.
 
-### Let's talk
+<h3><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/h-let-s-talk-dark.svg">
+  <img alt="Let's talk" src="./assets/h-let-s-talk-light.svg" width="100%">
+</picture></h3>
 
 Open to internships, research collaborations and good engineering teams.
 
 <p><a href="https://jazjimenez.github.io">Portfolio</a> · <a href="https://www.linkedin.com/in/jazjimenez">LinkedIn</a> · <a href="https://github.com/jazjimenez">GitHub</a></p>
 
-### Minesweeper
+<h3><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/h-minesweeper-dark.svg">
+  <img alt="Minesweeper" src="./assets/h-minesweeper-light.svg" width="100%">
+</picture></h3>
 
 <p align="center">Click a blue square, choose <b>Open</b> or <b>Flag</b>, and press <b>Create</b>. A bot plays your move and updates this board in about a minute. Click a flagged square to remove its flag.</p>
 

@@ -569,6 +569,25 @@ def card_work(w: dict, t: dict, h: int, offset: float = 0.0) -> str:
     return svg(CW, h, t, b, alt, dots)
 
 
+# Section headings, drawn as images so they can drop in like the card text.
+# Colours and size match GitHub's own h3 so they read as normal headings.
+HEADINGS = ["What teams can evaluate quickly", "Selected work", "Technical toolkit",
+            "Consistency", "Beyond code", "Let's talk", "Minesweeper"]
+HEADING_INK = {"light": "#1f2328", "dark": "#f0f6fc"}
+
+
+def heading_svg(label: str, theme: str) -> str:
+    h = 40
+    body = f'<g {anim("a", 0.05)}>' + text(1, 29, label, 23, HEADING_INK[theme], 600) + "</g>"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}" '
+            f'role="img" aria-label="{escape(label)}"><title>{escape(label)}</title>{ANIM_CSS}{body}</svg>\n')
+
+
+def heading(label: str) -> str:
+    """A real <h3> (for screen readers and the page outline) holding the image."""
+    return f"<h3>{picture(f'h-{slug(label)}', label)}</h3>"
+
+
 def footer_svg(fetched: str, t: dict) -> str:
     """The footer line as an image, so it can drop in like the rest of the text.
     No card background: it should look like plain small text under the README."""
@@ -618,37 +637,37 @@ def readme(p: dict, m: dict, fetched: str) -> str:
 
 <p align="center">{links}</p>
 
-### What teams can evaluate quickly
+{heading('What teams can evaluate quickly')}
 
 {picture("signal", "Role fit, proof and momentum")}
 
 {picture("numbers", "Proof at a glance")}
 
-### Selected work
+{heading('Selected work')}
 
 {chr(10).join(rows)}
 
 <sub>Cards with ↗ open the repository.{" " + demos if demos else ""}</sub>
 
-### Technical toolkit
+{heading('Technical toolkit')}
 
 {picture("languages", "Language breakdown")}
 
-### Consistency
+{heading('Consistency')}
 
 {picture("activity", "Contribution calendar")}
 
-### Beyond code
+{heading('Beyond code')}
 
 {beyond}
 
-### Let's talk
+{heading("Let's talk")}
 
 {escape(p["cta"])}
 
 <p>{links}</p>
 
-{minesweeper.section()}
+{minesweeper.section().replace("### Minesweeper", heading("Minesweeper"), 1)}
 <a href="./build.py">{picture("footer", f"Cards are drawn by build.py from live GitHub data, refreshed daily. Last refresh: {fetched}.")}</a>
 """
 
@@ -679,6 +698,8 @@ def main() -> None:
                 (ASSETS / f"work-{slug(w['name'])}-{theme}.svg").write_text(card_work(w, t, h, 0.12 * j))
     for theme, t in THEMES.items():
         (ASSETS / f"footer-{theme}.svg").write_text(footer_svg(gh["fetched"], t))
+        for label in HEADINGS:
+            (ASSETS / f"h-{slug(label)}-{theme}.svg").write_text(heading_svg(label, theme))
     (ROOT / "README.md").write_text(readme(profile, m, gh["fetched"]))
     av = avatar_svg()
     if av:
