@@ -166,63 +166,89 @@ def toggle_flag(s: dict, r: int, c: int, player: str) -> str:
 
 # ── Tiles ────────────────────────────────────────────────────
 
+# Tiles animate like the rest of the profile (same CSS as build.py): halftone
+# dots, mines and flags loop every 6 s; numbers are text, so they drop in once.
+# Every square of a kind would share one file and so one timing, so each tile
+# is drawn once per board row ("hidden-r3.svg") with that row's delay, which
+# makes the board animate as a wave from the top row down.
+ROW_DELAY = 0.12  # seconds between board rows
+
+
 def _svg(body: str) -> str:
+    from build import ANIM_CSS  # imported here: build.py imports this module
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE}" height="{TILE}" '
-            f'viewBox="0 0 {TILE} {TILE}">{body}</svg>\n')
+            f'viewBox="0 0 {TILE} {TILE}">{ANIM_CSS}{body}</svg>\n')
 
 
-def _dots(color: str, opacity: float, step: float = 5) -> str:
-    """Small halftone screen, denser toward the bottom-right, for hidden squares."""
-    out, row, y = [], 0, 2.0
+def _anim(cls: str, delay: float) -> str:
+    return f'class="{cls}" style="--d:{delay:.2f}s"'
+
+
+def _dots(color: str, opacity: float, d: float, step: float = 5) -> str:
+    """Small halftone screen, denser toward the bottom-right, for hidden squares.
+    Each row of dots pops a moment after the one above, continuing the board's wave."""
+    rows, row, y = [], 0, 2.0
     while y < TILE - 1:
-        x = 2 + (step / 2) * (row % 2)
+        x, line = 2 + (step / 2) * (row % 2), []
         while x < TILE - 1:
-            k = (x + y) / (2 * TILE)
-            r = 0.35 + 1.1 * k
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.2f}"/>')
+            r = 0.35 + 1.1 * (x + y) / (2 * TILE)
+            line.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.2f}"/>')
             x += step
+        rows.append(f'<g {_anim("p", d + ROW_DELAY * y / TILE)}>{"".join(line)}</g>')
         y += step / 2
         row += 1
-    return f'<g fill="{color}" opacity="{opacity}">{"".join(out)}</g>'
+    return f'<g fill="{color}" opacity="{opacity}">{"".join(rows)}</g>'
 
 
-def _burst(color: str) -> str:
-    """A mine: a halftone dot burst."""
+def _burst(color: str, d: float) -> str:
+    """A mine: a halftone dot burst that pops in and out."""
     out, c = [], TILE / 2
     for ring, (rad, size, n) in enumerate([(0, 4.2, 1), (5.5, 1.9, 8), (9.5, 1.2, 12)]):
         for i in range(n):
             a = 2 * math.pi * i / n + ring * 0.2
             out.append(f'<circle cx="{c + rad * math.cos(a):.1f}" cy="{c + rad * math.sin(a):.1f}" r="{size}"/>')
-    return f'<g fill="{color}">{"".join(out)}</g>'
+    return f'<g fill="{color}"><g {_anim("p", d)}>{"".join(out)}</g></g>'
 
 
-def _flag(color: str) -> str:
-    """A pennant on a pole."""
-    return (f'<g fill="{color}"><rect x="11" y="7" width="2.2" height="17" rx="1"/>'
-            f'<path d="M13.2 7.5 L24 12 L13.2 16.5 Z"/>'
+def _flag(color: str, d: float | None = None) -> str:
+    """A pennant on a pole; with a delay, the pennant drops down the pole on the loop."""
+    pennant = '<path d="M13.2 7.5 L24 12 L13.2 16.5 Z"/>'
+    if d is not None:
+        pennant = f'<path {_anim("g", d)} d="M13.2 7.5 L24 12 L13.2 16.5 Z"/>'
+    return (f'<g fill="{color}"><rect x="11" y="7" width="2.2" height="17" rx="1"/>{pennant}'
             f'<rect x="8" y="23" width="9" height="2.4" rx="1.2"/></g>')
+
+
+def tile(kind: str, row: int) -> str:
+    """Image path for a tile in a given board row."""
+    return f"./assets/ms/{kind}-r{row}.svg"
 
 
 def draw_tiles() -> None:
     TILES.mkdir(parents=True, exist_ok=True)
+    for old in TILES.glob("*.svg"):
+        old.unlink()
     box = f'<rect x="1" y="1" width="{TILE - 2}" height="{TILE - 2}" rx="5"'
-    tiles = {
-        "hidden": f'{box} fill="{INK}"/>' + _dots("#ffffff", 0.35),
-        "open": f'{box} fill="{PAPER}" stroke="{EDGE}"/>',
-        "mine": f'{box} fill="{PAPER}" stroke="{EDGE}"/>' + _burst(INK),
-        "boom": f'{box} fill="{INK}"/>' + _burst("#ffffff"),
-        "flag": f'{box} fill="{INK}"/>' + _dots("#ffffff", 0.18) + _flag("#ffffff"),
-        "wrongflag": (f'{box} fill="{PAPER}" stroke="{EDGE}"/>' + _flag(INK)
-                      + f'<path d="M8 8 L24 24 M24 8 L8 24" stroke="{INK}" stroke-width="2.2" '
-                        f'stroke-linecap="round" opacity=".85"/>'),
-    }
-    for n in range(1, 9):
-        tiles[str(n)] = (f'{box} fill="{PAPER}" stroke="{EDGE}"/>'
-                         f'<text x="16" y="22" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,'
-                         f'Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="{INK}" '
-                         f'opacity="{0.55 + 0.06 * n:.2f}">{n}</text>')
-    for k, body in tiles.items():
-        (TILES / f"{k}.svg").write_text(_svg(body))
+    paper = f'{box} fill="{PAPER}" stroke="{EDGE}"/>'
+    for row in range(ROWS):
+        d = 0.1 + ROW_DELAY * row
+        tiles = {
+            "hidden": f'{box} fill="{INK}"/>' + _dots("#ffffff", 0.35, d),
+            "open": paper,
+            "mine": paper + _burst(INK, d),
+            "boom": f'{box} fill="{INK}"/>' + _burst("#ffffff", d),
+            "flag": f'{box} fill="{INK}"/>' + _dots("#ffffff", 0.18, d) + _flag("#ffffff", d),
+            "wrongflag": (paper + _flag(INK)
+                          + f'<path d="M8 8 L24 24 M24 8 L8 24" stroke="{INK}" stroke-width="2.2" '
+                            f'stroke-linecap="round" opacity=".85"/>'),
+        }
+        for n in range(1, 9):
+            tiles[str(n)] = (paper + f'<g {_anim("a", d)}>'
+                             f'<text x="16" y="22" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,'
+                             f'Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="{INK}" '
+                             f'opacity="{0.55 + 0.06 * n:.2f}">{n}</text></g>')
+        for k, body in tiles.items():
+            (TILES / f"{k}-r{row}.svg").write_text(_svg(body))
 
 
 # ── README section ───────────────────────────────────────────
@@ -244,7 +270,7 @@ def section() -> str:
         for c in range(COLS):
             if (r, c) in revealed:
                 n = count(s, r, c)
-                cells.append(f'<img src="./assets/ms/{n if n else "open"}.svg" width="{TILE}" alt="{name(r, c)} open, {n}">')
+                cells.append(f'<img src="{tile(n if n else "open", r)}" width="{TILE}" alt="{name(r, c)} open, {n}">')
             elif over:
                 if (r, c) in mines:
                     # a win shows every mine as flagged; a loss shows the mines,
@@ -255,12 +281,12 @@ def section() -> str:
                     kind = "wrongflag"
                 else:
                     kind = "hidden"
-                cells.append(f'<img src="./assets/ms/{kind}.svg" width="{TILE}" alt="{name(r, c)} {kind}">')
+                cells.append(f'<img src="{tile(kind, r)}" width="{TILE}" alt="{name(r, c)} {kind}">')
             else:
                 kind, label = (("flag", f"{name(r, c)} flagged") if (r, c) in flags
                                else ("hidden", f"Play {name(r, c)}"))
                 cells.append(f'<a href="{issue_url(f"minesweeper|{name(r, c)}")}">'
-                             f'<img src="./assets/ms/{kind}.svg" width="{TILE}" alt="{label}"></a>')
+                             f'<img src="{tile(kind, r)}" width="{TILE}" alt="{label}"></a>')
         rows.append("".join(cells))
     board = "<br>\n".join(rows)
 
