@@ -1,0 +1,118 @@
+{
+  "_comment": "Public profile data only. Edit this, then run: python3 build.py. No phone or email here on purpose.",
+  "login": "jazjimenez",
+  "name": "Jaztin Jimenez",
+  "role": "CS Student · NLP Research & Full-Stack Web",
+  "tagline": "I build language tools for Filipino and the web apps around them.",
+  "status": "B.S. Computer Science (Software Technology) · De La Salle University · 2027",
+  "location": "Manila, Philippines",
+  "links": {
+    "Portfolio": "https://jazjimenez.github.io",
+    "LinkedIn": "https://www.linkedin.com/in/jazjimenez",
+    "GitHub": "https://github.com/jazjimenez"
+  },
+  "signal": [
+    {
+      "label": "Role fit",
+      "value": "NLP · Full-stack · Cloud",
+      "sub": "Python · Rust · TypeScript · Java · SQL"
+    },
+    {
+      "label": "Proof",
+      "value": "IEEE TENCON 2026 paper",
+      "sub": "AWS Certified Cloud Practitioner"
+    },
+    {
+      "label": "Momentum",
+      "value": "{contributions} contributions",
+      "sub": "{active_days} active days in the last year"
+    }
+  ],
+  "numbers": [
+    {
+      "value": "{contributions}",
+      "label": "Contributions (1 yr)"
+    },
+    {
+      "value": "{repos_total}",
+      "label": "Public repos I've shipped to"
+    },
+    {
+      "value": "2",
+      "label": "Research papers"
+    },
+    {
+      "value": "30+",
+      "label": "Partnerships closed"
+    }
+  ],
+  "work": [
+    {
+      "name": "TagaBaybay",
+      "repo": "Mango-Cats/tagabaybay",
+      "kind": "Research · IEEE TENCON 2026",
+      "what": "Rule-based system that rewrites English loanwords into standard Filipino spelling. 3.34% character error rate on a new 2,319-word gold standard, beating regex, ablation and LLM baselines.",
+      "mine": "Built the morphology module and morphology-aware phoneme-to-grapheme alignment.",
+      "stack": "Rust · Python · spaCy · NLTK"
+    },
+    {
+      "name": "Corpus-Switch",
+      "repo": "",
+      "kind": "Undergraduate thesis · AILRIC 2026 SRW",
+      "what": "MLLM-assisted pipeline for building a Filipino-English code-switched audio-visual speech dataset for speech recognition.",
+      "mine": "Co-author of the thesis and the SRW proposal.",
+      "stack": "Python · Multimodal LLMs · Forced alignment"
+    },
+    {
+      "name": "Archers Network Website",
+      "repo": "",
+      "kind": "Senior Full-Stack Developer · DLSU's online TV network",
+      "what": "The organization's website, CMS and backend, deployed on AWS.",
+      "mine": "Designed the backend and database, built the CMS, set up the team's Scrum workflow, onboard interns.",
+      "stack": "JavaScript · Python · AWS"
+    },
+    {
+      "name": "DB Poultry Farm",
+      "repo": "DB-Poultry/DB-Poultry",
+      "kind": "Client project · team of 9",
+      "what": "Desktop app replacing a poultry farm's paper logbooks for supplies, mortality and expenses.",
+      "mine": "Requirements (SRS), PostgreSQL schema, JUnit 5 tests and GitHub Actions CI.",
+      "stack": "Java · Kotlin · JavaFX · PostgreSQL"
+    },
+    {
+      "name": "Hakbang",
+      "repo": "jazjimenez/hakbang-demo",
+      "demo": "https://jazjimenez.github.io/hakbang-demo",
+      "kind": "Startup venture · Co-founder & CMO",
+      "what": "Train-to-hire platform concept matching fresh graduates with employers who train, then hire them.",
+      "mine": "Built the clickable prototype (job seeker, employer, admin flows) in Filipino and English.",
+      "stack": "React · TypeScript · Tailwind · Playwright"
+    },
+    {
+      "name": "Minecraft Server Discord Bot",
+      "repo": "jazjimenez/Minecraft-Server-Discord-Bot",
+      "kind": "Side project",
+      "what": "Discord bot that starts and stops Minecraft servers hosted on AWS.",
+      "mine": "Solo build.",
+      "stack": "Python · AWS"
+    }
+  ],
+  "beyond_code": [
+    "**Shared Task Chair**, AILRIC 2026 (AI in Language Research International Conference): ran peer review for 6 submissions from 18 authors.",
+    "**Public Relations Head**, DLSU Harlequin Theatre Guild: led 4 PR divisions and closed 30+ partnerships.",
+    "**Dean's List**, First Honors (AY 2025–26 T3) and Second Honors (twice)."
+  ],
+  "exclude_languages": [
+    "TeX",
+    "Jupyter Notebook",
+    "Makefile",
+    "Dockerfile",
+    "Shell",
+    "Batchfile",
+    "PowerShell"
+  ],
+  "extra_repos": [
+    "DB-Poultry/DB-Poultry"
+  ],
+  "cta": "Open to internships, research collaborations and good engineering teams."
+}

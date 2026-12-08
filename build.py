@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+"""Build the GitHub profile README and its SVG cards.
+
+    python3 build.py            # uses $GITHUB_TOKEN, or `gh auth token`
+    python3 build.py --offline  # reuse data/github.json, no network
+
+Inputs:  profile.json (what you write) + live GitHub data (what you did).
+Portrait: swift tools/avatar_tones.swift <photo> data/avatar.json  (macOS, once per new photo)
+Outputs: README.md, assets/*-dark.svg, assets/*-light.svg, data/github.json.
+Standard library only, so the GitHub Action needs no installs.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+from collections import Counter
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+ROOT = Path(__file__).resolve().parent
+ASSETS = ROOT / "assets"
+DATA = ROOT / "data"
+
+SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace"
+
+# Halftone print look: one ink blue and paper white.
+# Dark mode = white dots on blue paper; light mode = blue dots on white paper.
+INK = "#3034b8"
+THEMES = {
+    "dark": {
+        "bg": INK, "panel": "#3b3fc6", "border": "#6064d8", "dot": "#ffffff",
+        "text": "#ffffff", "muted": "#d0d1f5", "accent": "#ffffff",
+        "cells": ["#3f43c9", "#7477dc", "#a3a5ea", "#d0d1f5", "#ffffff"],
+    },
+    "light": {
+        "bg": "#ffffff", "panel": "#f4f4fd", "border": "#c9cbf2", "dot": INK,
+        "text": "#16185e", "muted": "#4a4d9c", "accent": INK,
+        "cells": ["#eceDfb", "#b9bbef", "#8588e0", "#5a5ecd", INK],
+    },
+}
+LANG_OPACITY = [1, .78, .6, .45, .33, .24, .16]
+W = 1000  # card width; GitHub scales it to the column
+
+# ── GitHub data ──────────────────────────────────────────────
+
+QUERY = """
+query($login: String!) {
+  user(login: $login) {
+    contributionsCollection {
+      contributionCalendar {
+        totalContributions
+        weeks { contributionDays { date contributionCount } }
+      }
+    }
+    repositories(first: 100, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC) {
+      nodes { ...R }
+    }
+    repositoriesContributedTo(first: 100, includeUserRepositories: false,
+      contributionTypes: [COMMIT, PULL_REQUEST, REPOSITORY]) {
+      nodes { ...R }
+    }
+  }
+}
+fragment R on Repository {
+  nameWithOwner stargazerCount isPrivate
+  languages(first: 12, orderBy: {field: SIZE, direction: DESC}) {
+    edges { size node { name color } }
+  }
+}
+"""
+
+REPO_QUERY = """
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) { ...R }
+}
+fragment R on Repository {
+  nameWithOwner stargazerCount isPrivate
+  languages(first: 12, orderBy: {field: SIZE, direction: DESC}) {
+    edges { size node { name color } }
+  }
+}
+"""
+
+
+def token() -> str:
+    t = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if t:
+        return t
+    try:
+        return subprocess.check_output(["gh", "auth", "token"], text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit("No token: set GITHUB_TOKEN or sign in with `gh auth login`.")
+
+
+def graphql(query: str, variables: dict, tok: str) -> dict:
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": query, "variables": variables}).encode(),
+        headers={"Authorization": f"bearer {tok}", "User-Agent": "profile-readme-build"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        body = json.load(r)
+    if body.get("errors"):
+        sys.exit(f"GitHub API error: {body['errors']}")
+    return body["data"]
+
+
+def fetch(profile: dict) -> dict:
+    tok = token()
+    user = graphql(QUERY, {"login": profile["login"]}, tok)["user"]
+    repos = {r["nameWithOwner"]: r for r in user["repositories"]["nodes"]}
+    repos.update({r["nameWithOwner"]: r for r in user["repositoriesContributedTo"]["nodes"]})
+    for full in profile.get("extra_repos", []):
+        if full not in repos:
+            owner, name = full.split("/")
+            r = graphql(REPO_QUERY, {"owner": owner, "name": name}, tok)["repository"]
+            if r:
+                repos[full] = r
+    repos = {k: v for k, v in repos.items() if not v["isPrivate"]}
+    cal = user["contributionsCollection"]["contributionCalendar"]
+    days = [d for w in cal["weeks"] for d in w["contributionDays"]]
+    return {
+        "fetched": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
+        "contributions": cal["totalContributions"],
+        "days": days,
+        "repos": repos,
+    }
+
+
+def metrics(gh: dict, profile: dict) -> dict:
+    counts = [d["contributionCount"] for d in gh["days"]]
+    longest = run = 0
+    for c in counts:
+        run = run + 1 if c else 0
+        longest = max(longest, run)
+    excluded = set(profile.get("exclude_languages", []))
+    size, color = Counter(), {}
+    for r in gh["repos"].values():
+        for e in r["languages"]["edges"]:
+            n = e["node"]["name"]
+            if n in excluded:
+                continue
+            size[n] += e["size"]
+            color[n] = e["node"]["color"]
+    total = sum(size.values()) or 1
+    langs = [(n, s / total, color.get(n)) for n, s in size.most_common(7)]
+    return {
+        "contributions": gh["contributions"],
+        "active_days": sum(1 for c in counts if c),
+        "longest_streak": longest,
+        "repos_total": len(gh["repos"]),
+        "stars": sum(r["stargazerCount"] for r in gh["repos"].values()),
+        "langs": langs,
+    }
+
+
+# ── SVG helpers ──────────────────────────────────────────────
+
+def fill(s: str, m: dict) -> str:
+    return s.format(**{k: v for k, v in m.items() if not isinstance(v, list)})
+
+
+def halftone(w: int, h: int, t: dict, density, step: float = 12, opacity: float = 1,
+             color: str | None = None, clip: str = "ht") -> str:
+    """Dots on a 45-degree lattice, like a print screen.
+
+    density(u, v) -> 0..1, with u, v in 0..1 across the card. Bigger value, bigger dot.
+    """
+    out, row, y = [], 0, 0.0
+    while y <= h + step:
+        x = (step / 2) * (row % 2)
+        while x <= w + step:
+            r = max(0.0, min(1.0, density(x / w, y / h))) * step * 0.62
+            if r >= 0.6:
+                out.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}"/>')
+            x += step
+        y += step / 2
+        row += 1
+    return (f'<clipPath id="{clip}"><rect x="1" y="1" width="{w-2}" height="{h-2}" rx="13"/></clipPath>'
+            f'<g clip-path="url(#{clip})" fill="{color or t["dot"]}" opacity="{opacity}">{"".join(out)}</g>')
+
+
+def smooth(a: float, b: float, x: float) -> float:
+    x = max(0.0, min(1.0, (x - a) / (b - a)))
+    return x * x * (3 - 2 * x)
+
+
+def corner(u: float, v: float) -> float:
+    """Faint dots fading in from the bottom-right corner, kept away from the text."""
+    d = ((1 - u) ** 2 + (1 - v) ** 2) ** 0.5
+    return 0.9 * (1 - smooth(0.0, 0.38, d))
+
+
+def svg(w: int, h: int, t: dict, body: str, title: str, dots: str = "") -> str:
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
+        f'viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}">'
+        f"<title>{escape(title)}</title>"
+        f'<rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="14" fill="{t["bg"]}"/>'
+        f'{dots}<rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="14" fill="none" '
+        f'stroke="{t["border"]}"/>{body}</svg>\n'
+    )
+
+
+def text(x, y, s, size, color, weight=400, font=SANS, anchor="start", extra=""):
+    return (
+        f'<text x="{x}" y="{y}" font-family="{font}" font-size="{size}" '
+        f'font-weight="{weight}" fill="{color}" text-anchor="{anchor}" {extra}>'
+        f"{escape(str(s))}</text>"
+    )
+
+
+def kicker(x, y, s, t):
+    return text(x, y, s.upper(), 12, t["muted"], 600, MONO, extra='letter-spacing="1.5"')
+
+
+# ── Cards ────────────────────────────────────────────────────
+
+# Halftone portrait: data/avatar.json holds a tone grid made by tools/avatar_tones.swift.
+# Crop of the source photo (left, top, right, bottom as fractions) and contrast curve.
+PORTRAIT_CROP = (0.105, 0.08, 0.895, 0.78)
+PORTRAIT_W = 340  # width of the portrait strip on the right of the header
+
+
+def load_portrait(crop=PORTRAIT_CROP):
+    f = DATA / "avatar.json"
+    if not f.exists():
+        return None
+    d = json.loads(f.read_text())
+    n, tones = d["size"], d["tones"]
+
+    def ink(u: float, v: float) -> float:
+        """Ink 0..1 at (u, v) in 0..1 across the cropped photo, bilinear."""
+        l, tp, r, bt = crop
+        x = (l + u * (r - l)) * (n - 1)
+        y = (tp + v * (bt - tp)) * (n - 1)
+        x0, y0 = int(x), int(y)
+        x1, y1 = min(x0 + 1, n - 1), min(y0 + 1, n - 1)
+        fx, fy = x - x0, y - y0
+        top = tones[y0 * n + x0] * (1 - fx) + tones[y0 * n + x1] * fx
+        bot = tones[y1 * n + x0] * (1 - fx) + tones[y1 * n + x1] * fx
+        tone = top * (1 - fy) + bot * fy
+        return max(0.0, min(1.0, (tone - 0.03) / 0.85)) ** 1.1
+
+    return ink
+
+
+PORTRAIT = load_portrait()
+
+# Square crop for the profile picture itself (GitHub shows it as a circle).
+AVATAR_CROP = (0.13, 0.06, 0.87, 0.80)
+
+
+def avatar_svg(size: int = 1000, step: float = 13) -> str | None:
+    """Square halftone profile picture: blue ink on white, like the header in light mode."""
+    ink = load_portrait(AVATAR_CROP)
+    if ink is None:
+        return None
+    t = {"dot": INK}
+    out, row, y = [], 0, 0.0
+    while y <= size + step:
+        x = (step / 2) * (row % 2)
+        while x <= size + step:
+            r = ink(min(1, x / size), min(1, y / size)) * step * 0.62
+            if r >= 0.6:
+                out.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}"/>')
+            x += step
+        y += step / 2
+        row += 1
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+            f'viewBox="0 0 {size} {size}"><rect width="{size}" height="{size}" fill="#ffffff"/>'
+            f'<g fill="{t["dot"]}">{"".join(out)}</g></svg>\n')
+
+
+
+def card_header(p, m, t):
+    h, dy = 300, 25
+    b = kicker(40, 52 + dy, f"Recruiter brief · @{p['login']} · {p['location']}", t)
+    b += text(40, 112 + dy, p["name"], 52, t["text"], 700, extra='letter-spacing="-1"')
+    b += text(40, 148 + dy, p["role"], 22, t["accent"], 600)
+    b += text(40, 182 + dy, p["tagline"], 18, t["muted"])
+    pill = f"{p['status']}"
+    pw = int(len(pill) * 7.4) + 44
+    b += f'<rect x="40" y="{200 + dy}" width="{pw}" height="30" rx="15" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+    b += (
+        f'<circle cx="58" cy="{215 + dy}" r="5" fill="{t["accent"]}">'
+        '<animate attributeName="opacity" values="1;.25;1" dur="2.4s" repeatCount="indefinite"/></circle>'
+    )
+    b += text(72, 220 + dy, pill, 13, t["text"], 500)
+
+    if PORTRAIT is None:  # no avatar data: plain halftone gradient
+        def density(u, v):
+            bulge = 0.18 * (1 - ((u - 0.95) ** 2 + (v - 0.45) ** 2) ** 0.5)
+            return smooth(0.63, 1.02, u + bulge)
+        return svg(W, h, t, b, f"{p['name']}, {p['role']}", halftone(W, h, t, density, step=11))
+
+    x0 = W - PORTRAIT_W
+    dark = t["bg"] == INK
+
+    def density(u, v):
+        x = u * W
+        if x < x0:
+            return 0.0
+        fade = smooth(0, 110, x - x0)  # dissolve into the card on the left edge
+        ink = PORTRAIT((x - x0) / PORTRAIT_W, v)
+        # Light mode prints blue ink on white. Dark mode prints white "paper" on the
+        # blue card, so the photo still reads as blue ink on white.
+        return (1 - ink) * fade if dark else ink * fade
+
+    dots = halftone(W, h, t, density, step=6)
+    return svg(W, h, t, b, f"{p['name']}, {p['role']}", dots)
+
+
+def card_signal(p, m, t):
+    h, n = 150, len(p["signal"])
+    col = (W - 80 - (n - 1) * 16) / n
+    b = ""
+    for i, s in enumerate(p["signal"]):
+        x = 40 + i * (col + 16)
+        b += f'<rect x="{x}" y="24" width="{col}" height="102" rx="10" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+        b += f'<rect x="{x}" y="24" width="4" height="102" rx="2" fill="{t["accent"]}"/>'
+        b += kicker(x + 22, 54, s["label"], t)
+        val = fill(s["value"], m)
+        size = min(19, int((col - 40) / (len(val) * 0.56)))  # shrink long values to fit
+        b += text(x + 22, 84, val, size, t["text"], 700)
+        b += text(x + 22, 108, fill(s["sub"], m), 13, t["muted"])
+    return svg(W, h, t, b, "What teams can evaluate quickly", halftone(W, h, t, corner, opacity=0.22))
+
+
+def card_numbers(p, m, t):
+    h, n = 128, len(p["numbers"])
+    col = (W - 80) / n
+    b = ""
+    for i, s in enumerate(p["numbers"]):
+        cx = 40 + col * i + col / 2
+        b += text(cx, 70, fill(s["value"], m), 40, t["text"], 700, anchor="middle")
+        b += text(cx, 98, s["label"], 13, t["muted"], anchor="middle")
+        if i:
+            b += f'<line x1="{40 + col * i}" y1="34" x2="{40 + col * i}" y2="98" stroke="{t["border"]}"/>'
+    return svg(W, h, t, b, "Proof at a glance", halftone(W, h, t, corner, opacity=0.22))
+
+
+def card_languages(p, m, t):
+    langs = m["langs"]
+    rows = (len(langs) + 2) // 3
+    h = 112 + rows * 30
+    b = kicker(40, 46, "Languages across every public repo I've shipped to", t)
+    x, bw = 40, W - 80
+    b += f'<clipPath id="c"><rect x="40" y="62" width="{bw}" height="12" rx="6"/></clipPath><g clip-path="url(#c)">'
+    for i, (name, share, color) in enumerate(langs):
+        w = share * bw if i < len(langs) - 1 else 40 + bw - x
+        b += f'<rect x="{x:.1f}" y="62" width="{w:.1f}" height="12" fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>'
+        x += w
+    b += "</g>"
+    for i, (name, share, color) in enumerate(langs):
+        cx, cy = 40 + (i % 3) * 310, 110 + (i // 3) * 30
+        b += f'<circle cx="{cx + 6}" cy="{cy - 5}" r="6" fill="{t["dot"]}" opacity="{LANG_OPACITY[i]}"/>'
+        b += text(cx + 22, cy, name, 15, t["text"], 600)
+        b += text(cx + 150, cy, f"{share * 100:.1f}%", 14, t["muted"], font=MONO)
+    return svg(W, h, t, b, "Technical toolkit", halftone(W, h, t, corner, opacity=0.22))
+
+
+def card_activity(p, m, t):
+    days = m["_days"]
+    first = dt.date.fromisoformat(days[0]["date"])
+    lead = (first.weekday() + 1) % 7  # GitHub weeks start on Sunday
+    top = max((d["contributionCount"] for d in days), default=1) or 1
+    cell, gap, x0, y0 = 14, 3, 52, 70
+    b = kicker(40, 44, "Consistency · last 12 months", t)
+    b += text(W - 40, 44,
+              f"{m['contributions']} contributions · {m['active_days']} active days · "
+              f"longest streak {m['longest_streak']}d", 13, t["muted"], font=MONO, anchor="end")
+    last_month = None
+    for i, d in enumerate(days):
+        k = i + lead
+        wk, wd = divmod(k, 7)
+        c = d["contributionCount"]
+        lvl = 0 if not c else min(4, 1 + int(3 * c / top + 0.5))
+        x, y = x0 + wk * (cell + gap), y0 + wd * (cell + gap)
+        b += (f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="3" fill="{t["cells"][lvl]}">'
+              f"<title>{d['date']}: {c}</title></rect>")
+        date = dt.date.fromisoformat(d["date"])
+        if wd == 0 and date.month != last_month and date.day <= 7:
+            b += text(x, y0 - 10, date.strftime("%b"), 11, t["muted"], font=MONO)
+            last_month = date.month
+    for wd, lab in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
+        b += text(x0 - 10, y0 + wd * (cell + gap) + 11, lab, 11, t["muted"], font=MONO, anchor="end")
+    h = y0 + 7 * (cell + gap) + 24
+    return svg(W, h, t, b, "Contribution calendar", halftone(W, h, t, corner, opacity=0.22))
+
+
+CARDS = {
+    "header": card_header, "signal": card_signal, "numbers": card_numbers,
+    "languages": card_languages, "activity": card_activity,
+}
+
+
+# ── README ───────────────────────────────────────────────────
+
+def picture(name: str, alt: str) -> str:
+    return (
+        "<picture>\n"
+        f'  <source media="(prefers-color-scheme: dark)" srcset="./assets/{name}-dark.svg">\n'
+        f'  <img alt="{escape(alt)}" src="./assets/{name}-light.svg" width="100%">\n'
+        "</picture>"
+    )
+
+
+def work_cell(w: dict) -> str:
+    link = f"https://github.com/{w['repo']}" if w.get("repo") else None
+    title = f'<a href="{link}"><b>{escape(w["name"])}</b></a>' if link else f"<b>{escape(w['name'])}</b>"
+    extra = f' · <a href="{w["demo"]}">Live demo →</a>' if w.get("demo") else ""
+    return (
+        f'<td width="50%" valign="top">\n\n'
+        f"#### {title}\n<sub>{escape(w['kind'])}</sub>\n\n"
+        f"{escape(w['what'])}\n\n"
+        f"**My part:** {escape(w['mine'])}\n\n"
+        f"<sub><code>{escape(w['stack'])}</code>{extra}</sub>\n\n</td>"
+    )
+
+
+def readme(p: dict, m: dict, fetched: str) -> str:
+    links = " · ".join(f'<a href="{u}">{escape(k)}</a>' for k, u in p["links"].items())
+    rows = []
+    for i in range(0, len(p["work"]), 2):
+        cells = [work_cell(w) for w in p["work"][i:i + 2]]
+        rows.append("<tr>\n" + "\n".join(cells) + "\n</tr>")
+    beyond = "\n".join(f"- {b}" for b in p["beyond_code"])
+    return f"""<!-- Generated by build.py from profile.json. Edit those, not this file. -->
+
+{picture("header", f"{p['name']}, {p['role']}")}
+
+<p align="center">{links}</p>
+
+### What teams can evaluate quickly
+
+{picture("signal", "Role fit, proof and momentum")}
+
+{picture("numbers", "Proof at a glance")}
+
+### Selected work
+
+<table>
+{chr(10).join(rows)}
+</table>
+
+### Technical toolkit
+
+{picture("languages", "Language breakdown")}
+
+### Consistency
+
+{picture("activity", "Contribution calendar")}
+
+### Beyond code
+
+{beyond}
+
+### Let's talk
+
+{escape(p["cta"])}
+
+<p>{links}</p>
+
+<sub>Cards are drawn by <a href="./build.py">build.py</a> from live GitHub data, refreshed daily. Last refresh: {fetched}.</sub>
+"""
+
+
+def main() -> None:
+    profile = json.loads((ROOT / "profile.json").read_text())
+    DATA.mkdir(exist_ok=True)
+    cache = DATA / "github.json"
+    if "--offline" in sys.argv:
+        gh = json.loads(cache.read_text())
+    else:
+        gh = fetch(profile)
+        cache.write_text(json.dumps(gh, indent=1, sort_keys=True) + "\n")
+    m = metrics(gh, profile)
+    m["_days"] = gh["days"]
+    ASSETS.mkdir(exist_ok=True)
+    for name, fn in CARDS.items():
+        for theme, t in THEMES.items():
+            (ASSETS / f"{name}-{theme}.svg").write_text(fn(profile, m, t))
+    (ROOT / "README.md").write_text(readme(profile, m, gh["fetched"]))
+    av = avatar_svg()
+    if av:
+        (ASSETS / "avatar.svg").write_text(av)
+    print(f"Built README.md + {len(CARDS) * 2} cards · {m['contributions']} contributions, "
+          f"{m['repos_total']} repos, top languages: {', '.join(n for n, *_ in m['langs'][:4])}")
+
+
+if __name__ == "__main__":
+    main()
