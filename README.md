@@ -86,5 +86,5 @@ Open to internships, research collaborations and good engineering teams.
 
 <a href="./build.py"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/footer-dark.svg">
-  <img alt="Cards are drawn by build.py from live GitHub data, refreshed daily. Last refresh: 2026-12-08." src="./assets/footer-light.svg" width="100%">
+  <img alt="Cards are drawn by build.py from live GitHub data, refreshed daily. Last refresh: 2026-12-09." src="./assets/footer-light.svg" width="100%">
 </picture></a>
