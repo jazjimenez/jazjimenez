@@ -14,7 +14,7 @@
   "signal": [
     {
       "label": "Role fit",
-      "value": "NLP · Full-stack · Cloud",
+      "value": "NLP & speech · Full-stack · Cloud",
       "sub": "Python · Rust · TypeScript · Java · SQL"
     },
     {
@@ -55,9 +55,9 @@
       "name": "Corpus-Switch",
       "repo": "",
       "kind": "Undergraduate thesis · AILRIC 2026 SRW",
-      "what": "MLLM-assisted pipeline for building a Filipino-English code-switched audio-visual speech dataset for speech recognition.",
-      "mine": "Co-author of the thesis and the SRW proposal.",
-      "stack": "Python · Multimodal LLMs · Forced alignment"
+      "what": "First Filipino-English code-switched audio-visual speech corpus: 11.3 hours, 8,314 segments, labelled by a LoRA-tuned MMS-LLaMA and corrected by human review.",
+      "mine": "Fine-tuned AV-HuBERT for audio-visual recognition (37.8% WER, video cuts WER by 4.3 pts); built the gold standard (κ 1.00) and the labeler's fine-tuning set; co-built the review that cut WER from 23.6% to 8.1%.",
+      "stack": "Python · PyTorch · AV-HuBERT · LoRA · Svelte"
     },
     {
       "name": "Archers Network Website",

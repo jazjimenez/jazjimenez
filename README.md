@@ -23,7 +23,7 @@
 
 <p>
 <a href="https://github.com/Mango-Cats/tagabaybay"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-tagabaybay-dark.svg"><img alt="TagaBaybay (Research · IEEE TENCON 2026): Rule-based system that rewrites English loanwords into standard Filipino spelling. 3.34% character error rate on a new 2,319-word gold standard, beating regex, ablation and LLM baselines. My part: Built the morphology module and morphology-aware phoneme-to-grapheme alignment. Stack: Rust · Python · spaCy · NLTK" src="./assets/work-tagabaybay-light.svg" width="49%"></picture></a>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-corpus-switch-dark.svg"><img alt="Corpus-Switch (Undergraduate thesis · AILRIC 2026 SRW): MLLM-assisted pipeline for building a Filipino-English code-switched audio-visual speech dataset for speech recognition. My part: Co-author of the thesis and the SRW proposal. Stack: Python · Multimodal LLMs · Forced alignment" src="./assets/work-corpus-switch-light.svg" width="49%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-corpus-switch-dark.svg"><img alt="Corpus-Switch (Undergraduate thesis · AILRIC 2026 SRW): First Filipino-English code-switched audio-visual speech corpus: 11.3 hours, 8,314 segments, labelled by a LoRA-tuned MMS-LLaMA and corrected by human review. My part: Fine-tuned AV-HuBERT for audio-visual recognition (37.8% WER, video cuts WER by 4.3 pts); built the gold standard (κ 1.00) and the labeler's fine-tuning set; co-built the review that cut WER from 23.6% to 8.1%. Stack: Python · PyTorch · AV-HuBERT · LoRA · Svelte" src="./assets/work-corpus-switch-light.svg" width="49%"></picture>
 </p>
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-archers-network-website-dark.svg"><img alt="Archers Network Website (Senior Full-Stack Developer · DLSU's online TV network): The organization's website, CMS and backend, deployed on AWS. My part: Designed the backend and database, built the CMS, set up the team's Scrum workflow, onboard interns. Stack: JavaScript · Python · AWS" src="./assets/work-archers-network-website-light.svg" width="49%"></picture>
@@ -86,5 +86,5 @@ Open to internships, research collaborations and good engineering teams.
 
 <a href="./build.py"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/footer-dark.svg">
-  <img alt="Cards are drawn by build.py from live GitHub data, refreshed daily. Last refresh: 2026-12-09." src="./assets/footer-light.svg" width="100%">
+  <img alt="Cards are drawn by build.py from live GitHub data, refreshed daily. Last refresh: 2026-12-10." src="./assets/footer-light.svg" width="100%">
 </picture></a>
