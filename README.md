@@ -5,9 +5,9 @@
   <img alt="Jaztin Jimenez, CS Student · NLP Research &amp; Full-Stack Web" src="./assets/header-light.svg" width="100%">
 </picture>
 
-<p align="center"><a href="https://jazjimenez.github.io">Portfolio</a> · <a href="https://jazjimenez-cloud-resume.jztnjmnz.workers.dev">Cloud Resume</a> · <a href="https://www.linkedin.com/in/jazjimenez">LinkedIn</a> · <a href="https://github.com/jazjimenez">GitHub</a></p>
+<p align="center"><a href="https://jazjimenez.github.io">Portfolio</a> · <a href="https://www.linkedin.com/in/jazjimenez">LinkedIn</a> · <a href="https://github.com/jazjimenez">GitHub</a></p>
 
-<p align="center"><a href="https://jazjimenez-cloud-resume.jztnjmnz.workers.dev"><img alt="Live serverless resume visitor counter" src="https://jazjimenez-cloud-resume.jztnjmnz.workers.dev/api/badge.svg"></a></p>
+<p align="center"><a href="https://jazjimenez-cloud-resume.jztnjmnz.workers.dev"><img alt="Live serverless portfolio visitor counter" src="https://jazjimenez-cloud-resume.jztnjmnz.workers.dev/api/badge.svg"></a></p>
 
 <h3><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/h-what-teams-can-evaluate-quickly-dark.svg"><img alt="What teams can evaluate quickly" src="./assets/h-what-teams-can-evaluate-quickly-light.svg" width="380" height="30"></picture></h3>
 
@@ -33,10 +33,10 @@
 </p>
 <p>
 <a href="https://github.com/jazjimenez/hakbang-demo"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-hakbang-dark.svg"><img alt="Hakbang (Startup venture · Co-founder &amp; CMO): Train-to-hire platform concept matching fresh graduates with employers who train, then hire them. My part: Built the clickable prototype (job seeker, employer, admin flows) in Filipino and English. Stack: React · TypeScript · Tailwind · Playwright" src="./assets/work-hakbang-light.svg" width="49%"></picture></a>
-<a href="https://github.com/jazjimenez/cloud-portfolio"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-cloud-resume-dark.svg"><img alt="Cloud Resume (Cloud &amp; DevOps · Serverless): Serverless resume site with R2 static storage, Edge CDN caching, atomic D1 visitor counter, Terraform IaC, and GitHub Actions CI/CD. My part: Built the static generator, Worker API, Terraform v5 infra with R2 remote state, and automated deploy pipeline ($0/mo). Stack: Cloudflare Workers · R2 · D1 · Terraform · GitHub Actions" src="./assets/work-cloud-resume-light.svg" width="49%"></picture></a>
+<a href="https://github.com/jazjimenez/jazjimenez.github.io"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-kwarto-ni-jaztin-dark.svg"><img alt="Kwarto ni Jaztin (3D Portfolio · Serverless Cloud): Interactive 3D Filipino bedroom portfolio and prerendered CV served from Cloudflare R2 + Edge Cache, with a D1 visitor counter and live Edge Inspector. My part: Built the React/Three.js experience, Worker API, Terraform v5 infra with R2 remote state, and automated GitHub Actions CI/CD ($0/mo). Stack: React · Three.js · Cloudflare Workers · R2 · D1 · Terraform" src="./assets/work-kwarto-ni-jaztin-light.svg" width="49%"></picture></a>
 </p>
 
-<sub>Cards with ↗ open the repository. <a href="https://jazjimenez.github.io/hakbang-demo">Hakbang live demo ↗</a> · <a href="https://jazjimenez-cloud-resume.jztnjmnz.workers.dev">Cloud Resume live demo ↗</a></sub>
+<sub>Cards with ↗ open the repository. <a href="https://jazjimenez.github.io/hakbang-demo">Hakbang live demo ↗</a> · <a href="https://jazjimenez-cloud-resume.jztnjmnz.workers.dev">Kwarto ni Jaztin live demo ↗</a></sub>
 
 <h3><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/h-technical-toolkit-dark.svg"><img alt="Technical toolkit" src="./assets/h-technical-toolkit-light.svg" width="212" height="30"></picture></h3>
 
@@ -60,7 +60,7 @@
 
 Open to internships, research collaborations and good engineering teams.
 
-<p><a href="https://jazjimenez.github.io">Portfolio</a> · <a href="https://jazjimenez-cloud-resume.jztnjmnz.workers.dev">Cloud Resume</a> · <a href="https://www.linkedin.com/in/jazjimenez">LinkedIn</a> · <a href="https://github.com/jazjimenez">GitHub</a></p>
+<p><a href="https://jazjimenez.github.io">Portfolio</a> · <a href="https://www.linkedin.com/in/jazjimenez">LinkedIn</a> · <a href="https://github.com/jazjimenez">GitHub</a></p>
 
 <h3><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/h-minesweeper-dark.svg"><img alt="Minesweeper" src="./assets/h-minesweeper-light.svg" width="140" height="30"></picture></h3>
 
