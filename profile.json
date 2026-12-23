@@ -8,8 +8,14 @@
   "location": "Manila, Philippines",
   "links": {
     "Portfolio": "https://jazjimenez.github.io",
+    "Cloud Resume": "https://jazjimenez-cloud-resume.jztnjmnz.workers.dev",
     "LinkedIn": "https://www.linkedin.com/in/jazjimenez",
     "GitHub": "https://github.com/jazjimenez"
+  },
+  "visitor_badge": {
+    "image": "https://jazjimenez-cloud-resume.jztnjmnz.workers.dev/api/badge.svg",
+    "href": "https://jazjimenez-cloud-resume.jztnjmnz.workers.dev",
+    "alt": "Live serverless resume visitor counter"
   },
   "signal": [
     {
@@ -85,12 +91,13 @@
       "stack": "React · TypeScript · Tailwind · Playwright"
     },
     {
-      "name": "Minecraft Server Discord Bot",
-      "repo": "jazjimenez/Minecraft-Server-Discord-Bot",
-      "kind": "Side project",
-      "what": "Discord bot that starts and stops Minecraft servers hosted on AWS.",
-      "mine": "Solo build.",
-      "stack": "Python · AWS"
+      "name": "Cloud Resume",
+      "repo": "jazjimenez/cloud-portfolio",
+      "demo": "https://jazjimenez-cloud-resume.jztnjmnz.workers.dev",
+      "kind": "Cloud & DevOps · Serverless",
+      "what": "Serverless resume site with R2 static storage, Edge CDN caching, atomic D1 visitor counter, Terraform IaC, and GitHub Actions CI/CD.",
+      "mine": "Built the static generator, Worker API, Terraform v5 infra with R2 remote state, and automated deploy pipeline ($0/mo).",
+      "stack": "Cloudflare Workers · R2 · D1 · Terraform · GitHub Actions"
     }
   ],
   "beyond_code": [
